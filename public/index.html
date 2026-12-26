@@ -463,17 +463,17 @@
         <button class="agent-chip" data-agent="pyrox"><span class="swatch" style="background:#FF9F1C"></span>PYROX</button>
         <button class="agent-chip" data-agent="sentinel"><span class="swatch" style="background:#4EA8DE"></span>SENTINEL</button>
       </div>
-      <div class="mp-label">WEAPON SKIN (UNIQUE ANIMS + SFX)</div>
+      <div class="mp-label">WEAPON SKIN (ALL 9 HAVE REAL 1K–5K KILL SOUNDS)</div>
       <div class="row-flex" id="skin-picker">
         <button class="skin-chip" data-skin="default"><span class="swatch" style="background:#64748B"></span>STANDARD</button>
-        <button class="skin-chip selected" data-skin="champions"><span class="swatch" style="background:#FFD65A"></span>CHAMPIONS 2021</button>
+        <button class="skin-chip selected" data-skin="champions"><span class="swatch" style="background:#FFD65A"></span>CHAMPIONS 21</button>
+        <button class="skin-chip" data-skin="champions22"><span class="swatch" style="background:#FF4655"></span>CHAMPIONS 22</button>
+        <button class="skin-chip" data-skin="champions23"><span class="swatch" style="background:#C084FC"></span>CHAMPIONS 23</button>
         <button class="skin-chip" data-skin="prime"><span class="swatch" style="background:#00F5D4"></span>PRIME</button>
         <button class="skin-chip" data-skin="reaver"><span class="swatch" style="background:#FF2E43"></span>REAVER</button>
-        <button class="skin-chip" data-skin="elderflame"><span class="swatch" style="background:#FF6B00"></span>ELDERFLAME</button>
-        <button class="skin-chip" data-skin="oni"><span class="swatch" style="background:#2EC4B6"></span>ONI</button>
-        <button class="skin-chip" data-skin="glitchpop"><span class="swatch" style="background:#FF3CAC"></span>GLITCHPOP</button>
-        <button class="skin-chip" data-skin="kuronami"><span class="swatch" style="background:#60A5FA"></span>KURONAMI</button>
-        <button class="skin-chip" data-skin="spectrum"><span class="swatch" style="background:#E0F2FE"></span>SPECTRUM</button>
+        <button class="skin-chip" data-skin="chaos"><span class="swatch" style="background:#A855F7"></span>CHAOS</button>
+        <button class="skin-chip" data-skin="araxys"><span class="swatch" style="background:#F97316"></span>ARAXYS</button>
+        <button class="skin-chip" data-skin="gaia"><span class="swatch" style="background:#22C55E"></span>GAIA</button>
       </div>
     </div>
     <div class="menu-panel">
@@ -536,15 +536,15 @@
 
   // Equippable Weapon Skins (saved locally, synced in multiplayer!)
   const SKINS = {
-    default:    { name:'STANDARD',       body:[0.22,0.26,0.32], accent:[1.00,0.27,0.33], optic:[0.00,0.96,0.83], emissive:0.35, spec:0.42, anim:'standard' },
-    champions:  { name:'CHAMPIONS 2021', body:[0.09,0.09,0.11], accent:[0.98,0.80,0.24], optic:[1.00,0.84,0.30], emissive:0.88, spec:0.92, rim:[1.00,0.82,0.25], tracer:[1.00,0.85,0.26], muzzle:[1.00,0.82,0.22], anim:'champions' },
-    prime:      { name:'PRIME',          body:[0.90,0.92,0.95], accent:[0.00,0.96,0.83], optic:[0.98,0.78,0.22], emissive:0.72, spec:0.78, rim:[0.00,0.96,0.83], tracer:[0.00,0.98,0.86], anim:'flip' },
-    reaver:     { name:'REAVER',         body:[0.14,0.12,0.15], accent:[1.00,0.14,0.24], optic:[1.00,0.22,0.32], emissive:0.80, spec:0.65, rim:[1.00,0.18,0.26], tracer:[1.00,0.24,0.32], muzzle:[0.95,0.18,0.28], anim:'roll' },
-    elderflame: { name:'ELDERFLAME',     body:[0.16,0.12,0.10], accent:[1.00,0.42,0.06], optic:[1.00,0.68,0.12], emissive:0.92, spec:0.55, rim:[1.00,0.38,0.04], tracer:[1.00,0.48,0.08], muzzle:[1.00,0.46,0.06], anim:'dragon' },
-    oni:        { name:'ONI',            body:[0.88,0.85,0.78], accent:[0.16,0.82,0.68], optic:[0.98,0.76,0.22], emissive:0.74, spec:0.68, rim:[0.18,0.88,0.70], tracer:[0.22,0.96,0.76], muzzle:[0.28,0.98,0.78], anim:'bow' },
-    glitchpop:  { name:'GLITCHPOP',      body:[0.14,0.12,0.22], accent:[1.00,0.24,0.68], optic:[0.00,0.98,0.95], emissive:0.96, spec:0.95, rim:[1.00,0.24,0.72], tracer:[1.00,0.32,0.80], muzzle:[0.00,0.98,0.96], anim:'glitch' },
-    kuronami:   { name:'KURONAMI',       body:[0.10,0.14,0.24], accent:[0.44,0.70,1.00], optic:[0.82,0.92,1.00], emissive:0.82, spec:0.90, rim:[0.44,0.72,1.00], tracer:[0.56,0.82,1.00], muzzle:[0.56,0.82,1.00], anim:'ninja' },
-    spectrum:   { name:'SPECTRUM',       body:[0.92,0.95,0.99], accent:[0.38,0.78,1.00], optic:[0.80,0.96,1.00], emissive:0.85, spec:0.90, rim:[0.48,0.88,1.00], tracer:[0.45,0.90,1.00], anim:'pulse' },
+    default:     { name:'STANDARD',       body:[0.22,0.26,0.32], accent:[1.00,0.27,0.33], optic:[0.00,0.96,0.83], emissive:0.35, spec:0.42, anim:'standard' },
+    champions:   { name:'CHAMPIONS 2021', body:[0.09,0.09,0.11], accent:[0.98,0.80,0.24], optic:[1.00,0.84,0.30], emissive:0.88, spec:0.92, rim:[1.00,0.82,0.25], tracer:[1.00,0.85,0.26], muzzle:[1.00,0.82,0.22], anim:'champions', isChamp:true },
+    champions22: { name:'CHAMPIONS 2022', body:[0.14,0.08,0.10], accent:[1.00,0.28,0.34], optic:[1.00,0.82,0.26], emissive:0.90, spec:0.92, rim:[1.00,0.32,0.38], tracer:[1.00,0.38,0.40], muzzle:[1.00,0.36,0.32], anim:'flip', isChamp:true },
+    champions23: { name:'CHAMPIONS 2023', body:[0.10,0.08,0.16], accent:[0.76,0.48,1.00], optic:[1.00,0.84,0.30], emissive:0.92, spec:0.94, rim:[0.80,0.52,1.00], tracer:[0.82,0.56,1.00], muzzle:[0.84,0.54,1.00], anim:'pulse', isChamp:true },
+    prime:       { name:'PRIME',          body:[0.90,0.92,0.95], accent:[0.00,0.96,0.83], optic:[0.98,0.78,0.22], emissive:0.72, spec:0.78, rim:[0.00,0.96,0.83], tracer:[0.00,0.98,0.86], anim:'flip' },
+    reaver:      { name:'REAVER',         body:[0.14,0.12,0.15], accent:[1.00,0.14,0.24], optic:[1.00,0.22,0.32], emissive:0.80, spec:0.65, rim:[1.00,0.18,0.26], tracer:[1.00,0.24,0.32], muzzle:[0.95,0.18,0.28], anim:'roll' },
+    chaos:       { name:'PRELUDE CHAOS',  body:[0.12,0.10,0.18], accent:[0.66,0.33,0.97], optic:[0.98,0.32,0.95], emissive:0.92, spec:0.88, rim:[0.72,0.36,1.00], tracer:[0.78,0.40,1.00], muzzle:[0.72,0.34,1.00], anim:'dragon' },
+    araxys:      { name:'ARAXYS',         body:[0.16,0.14,0.12], accent:[0.98,0.45,0.09], optic:[1.00,0.68,0.14], emissive:0.90, spec:0.90, rim:[1.00,0.52,0.12], tracer:[1.00,0.56,0.14], muzzle:[1.00,0.52,0.10], anim:'ninja' },
+    gaia:        { name:'GAIA VENGEANCE', body:[0.86,0.84,0.78], accent:[0.14,0.84,0.42], optic:[0.98,0.80,0.22], emissive:0.78, spec:0.62, rim:[0.20,0.92,0.48], tracer:[0.26,0.96,0.54], muzzle:[0.30,0.96,0.56], anim:'bow' },
   };
   let selectedSkin = (() => {
     try { const s = localStorage.getItem('valomobile_skin'); return SKINS[s] ? s : 'champions'; } catch (_) { return 'champions'; }
@@ -641,16 +641,20 @@
         osc.connect(g).connect(master); osc.start(t); osc.stop(t + 0.07);
       }
     }
-    // Preload real Champions 2021 (1K-5K/ACE), Prime, and Reaver kill sound MP3s
-    const champClips = [1, 2, 3, 4, 5].map(n => {
-      const a = new Audio(`/audio/champions_k${n}.mp3`);
-      a.preload = 'auto';
-      return a;
-    });
-    const skinKillClips = {
-      prime: Object.assign(new Audio('/audio/prime_kill.mp3'), { preload: 'auto' }),
-      reaver: Object.assign(new Audio('/audio/reaver_kill.mp3'), { preload: 'auto' }),
-    };
+    // Real 5-kill MyInstants MP3 sets for EVERY skin (lazy-cached on equip!)
+    const skinClipCache = {};
+    function preloadSkin(skinId) {
+      const id = SKINS[skinId] ? skinId : 'default';
+      if (skinClipCache[id]) return skinClipCache[id];
+      const list = [1, 2, 3, 4, 5].map(n => {
+        const a = new Audio(`/audio/${id}_k${n}.mp3`);
+        a.preload = 'auto';
+        return a;
+      });
+      skinClipCache[id] = list;
+      return list;
+    }
+    preloadSkin(selectedSkin);
     function playAudioClip(base) {
       if (!base) return false;
       try {
@@ -665,11 +669,11 @@
     }
     function playKill(streak = 1, isHS = true) {
       const idx = Math.max(0, Math.min(4, streak - 1));
-      if (selectedSkin === 'champions' && playAudioClip(champClips[idx])) return;
-      if (skinKillClips[selectedSkin] && playAudioClip(skinKillClips[selectedSkin])) return;
+      const clips = preloadSkin(selectedSkin);
+      if (clips && clips[idx] && playAudioClip(clips[idx])) return;
       const c = ensure(); if (!c) return;
       const t = c.currentTime;
-      const isChamp = selectedSkin === 'champions';
+      const isChamp = !!(SKINS[selectedSkin] && SKINS[selectedSkin].isChamp);
       // Champions 2021 ("Die For You"-inspired dramatic stadium minor->heroic progression)
       const chords = isChamp ? [
         [220.00, 329.63, 440.00],                 // 1K - A minor stadium hit
@@ -794,7 +798,7 @@
         osc.connect(filt).connect(g).connect(master); osc.start(t+i*0.04); osc.stop(t+0.58);
       });
     }
-    return { ensure, setVolume, playShot, playHit, playKill, playDeath, playDash, playSmokePop, playFlash, playFlashRing, playChargeReady, playReload, playUltActivate };
+    return { ensure, setVolume, preloadSkin, playShot, playHit, playKill, playDeath, playDash, playSmokePop, playFlash, playFlashRing, playChargeReady, playReload, playUltActivate };
   })();
 
   function toast(msg) {
@@ -1812,7 +1816,9 @@
     saveSkin(b.dataset.skin);
     syncSkinPicker();
     toast(`SKIN: ${SKINS[selectedSkin].name}`);
-    if (selectedSkin === 'champions') { SFX.ensure(); SFX.playKill(1, true); }
+    SFX.ensure();
+    SFX.preloadSkin(selectedSkin);
+    SFX.playKill(1, true);
   }));
   syncSkinPicker();
   document.querySelectorAll('.mode-btn[data-mode]').forEach(b=>b.addEventListener('click',()=>{
@@ -2302,7 +2308,7 @@
     }
 
     const sk = SKINS[selectedSkin] || SKINS.default;
-    const isChamp = selectedSkin === 'champions';
+    const isChamp = !!sk.isChamp;
     const ip = player.inspectAnim > 0 ? (1 - player.inspectAnim) : 0;
     let inspX = 0, inspY = 0, inspZ = 0, inspRX = 0, inspRY = 0, inspRZ = 0;
     if (player.inspectAnim > 0) {
