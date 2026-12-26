@@ -1,0 +1,12 @@
+{
+  "name": "when-gareeb-has-no-skin-but-brain",
+  "version": "1.0.0",
+  "description": "when Gareeb has no skin but brain — Real-time 3D tactical FPS multiplayer game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
