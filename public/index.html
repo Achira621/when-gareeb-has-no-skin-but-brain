@@ -1363,94 +1363,94 @@
   addBox(-35,8.0, 36,10,16,8,'sandWall',[0.92,0.86,0.8],6);
   addBox( 35,8.0, 36,10,16,8,'archAccent',[1,1,1],6);
 
-  // Wide 3-Lane Divider Walls (Mid / West / East — 14m+ wide open lanes!)
-  addBox(-15.5,2.6, 10, 2.0,5.2,9.0,'archAccent',[1,1,1],5);
-  addBox( 15.5,2.6, 10, 2.0,5.2,9.0,'archAccent',[1,1,1],5);
-  addBox(-15.5,2.6,-10, 2.0,5.2,9.0,'sandWall',[1,1,1],5);
-  addBox( 15.5,2.6,-10, 2.0,5.2,9.0,'sandWall',[1,1,1],5);
+  // Asymmetric 3-Lane Divider Walls (West = tighter curving flank, East = wider open brawl lane)
+  addBox(-14.0,2.6, 12.5, 2.0,5.2,10.5,'archAccent',[1,1,1],5);
+  addBox( 17.5,2.6,  7.0, 2.0,5.2, 6.5,'archAccent',[1,1,1],5);
+  addBox(-14.0,2.6, -7.5, 2.0,5.2, 7.5,'sandWall',[1,1,1],5);
+  addBox( 17.5,2.6,-13.5, 2.0,5.2,10.5,'sandWall',[1,1,1],5);
 
-  // Mid courtyard: Tall Citadel blocker breaks spawn-to-nexus sniping while leaving wide left/right peeks!
-  addBox( 0.0,2.8, 6.0, 6.4,5.6,2.2,'archAccent',[1,1,1],3);
-  addBox(-4.2,2.2, 19.5,5.2,4.4,1.6,'sandWall',[1,1,1],3);
-  addBox( 4.2,2.2,-19.5,5.2,4.4,1.6,'slateWall',[1,1,1],3);
-  addBox(-5.8,0.65, 16.0,2.2,1.3,2.0,'woodCrate');
-  addBox( 5.8,0.65, 16.0,2.2,1.3,2.0,'radCrate');
-  addBox(-7.2,0.75, 0.5, 2.2,1.5,2.2,'radCrate');
-  addBox( 7.2,0.75, 0.5, 2.2,1.5,2.2,'woodCrate');
+  // Mid courtyard: slightly off-center Citadel blocker + staggered chicane cover (prevents spawn-to-nexus sniping)
+  addBox(-1.2,2.8,  5.5, 6.2,5.6,2.2,'archAccent',[1,1,1],3);
+  addBox(-5.0,2.2, 19.5, 5.2,4.4,1.6,'sandWall',[1,1,1],3);
+  addBox( 5.4,2.2,-19.0, 5.4,4.4,1.6,'slateWall',[1,1,1],3);
+  addBox(-6.6,0.65, 14.5,2.2,1.3,2.0,'woodCrate');
+  addBox( 7.0,0.65, 16.8,2.4,1.3,2.0,'radCrate');
+  addBox(-8.0,0.75, -1.5,2.2,1.5,2.2,'radCrate');
+  addBox( 6.4,0.75,  2.2,2.4,1.5,2.2,'woodCrate');
 
-  // Outer Tower peeking pillars (spaced wide at ±6.8m from tower at (0, -8))
-  addBox(-6.8,2.0,-8.0,1.8,4.0,1.8,'slateWall',[1,1,1],2);
-  addBox( 6.8,2.0,-8.0,1.8,4.0,1.8,'slateWall',[1,1,1],2);
+  // Outer Tower peeking pillars (staggered asymmetrically around tower at (0, -8))
+  addBox(-5.8,2.0, -6.5,1.8,4.0,1.8,'slateWall',[1,1,1],2);
+  addBox( 8.2,2.0, -9.8,2.0,4.0,1.8,'slateWall',[1,1,1],2);
 
-  // West & East Jungle flank cover (open, breathable side routes)
-  addBox(-29,2.4,-2, 2.0,4.8,7.0,'slateWall',[1,1,1],4);
-  addBox( 29,2.4,-2, 2.0,4.8,7.0,'slateWall',[1,1,1],4);
-  addBox(-28,0.85,17, 2.4,1.7,2.4,'woodCrate');
-  addBox( 28,0.85,17, 2.4,1.7,2.4,'radCrate');
-  addBox(-30,0.85,-18,2.4,1.7,2.4,'radCrate');
-  addBox( 30,0.85,-18,2.4,1.7,2.4,'woodCrate');
+  // West & East Jungle flank cover (West = sneaky cubby, East = open foundry duel)
+  addBox(-31.5,2.4, -7.5, 2.2,4.8,6.0,'slateWall',[1,1,1],4);
+  addBox( 27.5,2.4,  2.5, 2.0,4.8,6.2,'slateWall',[1,1,1],4);
+  addBox(-29.5,0.85,18.0, 2.4,1.7,2.4,'woodCrate');
+  addBox( 32.0,0.85,10.0, 2.6,1.7,2.4,'radCrate');
+  addBox(-25.5,0.85,-17.5,2.4,1.7,2.4,'radCrate');
+  addBox( 31.5,0.85,-16.5,2.4,1.7,2.4,'woodCrate');
 
-  // Inner Tower defense bastions (framing West (-16,-24) & East (16,-24) towers)
-  addBox(-22.5,2.1,-24,1.8,4.2,5.0,'archAccent',[1,1,1],4);
-  addBox( 22.5,2.1,-24,1.8,4.2,5.0,'archAccent',[1,1,1],4);
+  // Inner Tower defense bastions (asymmetric framing of West (-16,-24) & East (16,-24) towers)
+  addBox(-20.2,2.1,-21.5,1.8,4.2,4.4,'archAccent',[1,1,1],4);
+  addBox( 24.0,2.1,-25.5,1.8,4.2,5.6,'archAccent',[1,1,1],4);
 
-  // Enemy Core Sanctuary pillars + front baffle wall (must enter Citadel to shoot Core!)
-  addBox( 0.0,2.2,-30.8,5.6,4.4,1.6,'sandWall',[1,1,1],3);
-  addBox(-8.2,2.2,-33.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
-  addBox( 8.2,2.2,-33.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
+  // Enemy Core Sanctuary pillars + staggered front baffle wall (must enter Citadel to shoot Core!)
+  addBox( 1.2,2.2,-30.8,5.8,4.4,1.6,'sandWall',[1,1,1],3);
+  addBox(-9.0,2.2,-33.0,2.0,4.4,2.0,'archAccent',[1,1,1],3);
+  addBox( 7.6,2.2,-34.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
 
   // Ally Base Fountain pillars & crossfire cover (framing (0,+37))
-  addBox(-8.5,1.8,31.5,4.8,3.6,1.6,'sandWall',[1,1,1],4);
-  addBox( 8.5,1.8,31.5,4.8,3.6,1.6,'sandWall',[1,1,1],4);
-  addBox(-7.2,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
-  addBox( 7.2,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
+  addBox(-9.2,1.8,31.2,4.8,3.6,1.6,'sandWall',[1,1,1],4);
+  addBox( 7.6,1.8,32.4,4.4,3.6,1.6,'sandWall',[1,1,1],4);
+  addBox(-7.4,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
+  addBox( 7.0,1.6,36.2,1.6,3.2,1.6,'slateWall',[1,1,1],2);
 
-  const SITE_A = { x:-26, z:-18, r:5.0 }, SITE_B = { x:26, z:-18, r:5.0 };
+  const SITE_A = { x:-28, z:-17, r:5.0 }, SITE_B = { x:26, z:-19, r:5.0 };
   const siteMesh = makeBoxMesh(7, 0.04, 7, 1, 1);
   const siteAMat = M4.create(); M4.translate(siteAMat, SITE_A.x, 0.02, SITE_A.z);
   const siteBMat = M4.create(); M4.translate(siteBMat, SITE_B.x, 0.02, SITE_B.z);
 
-  const TREES = [[-19,24],[19,24],[-37,-22],[37,-22],[-18,-36],[18,-36],[-37,22],[37,22],[-10,27],[10,27]];
+  const TREES = [[-19,25],[21,23],[-37,-20],[36,-25],[-16,-36],[20,-35],[-38,21],[37,24],[-11,27],[12,26]];
   const BANNERS = [
-    { x:-15.5, y:4.4, z: 5.2, tex:TEX.bannerTeal, yaw:0 },
-    { x: 15.5, y:4.4, z: 5.2, tex:TEX.bannerRed, yaw:0 },
-    { x:-15.5, y:4.4, z:-5.2, tex:TEX.bannerRed, yaw:0 },
-    { x: 15.5, y:4.4, z:-5.2, tex:TEX.bannerTeal, yaw:0 },
-    { x:-8.2,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
-    { x: 8.2,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
+    { x:-14.0, y:4.4, z: 7.2, tex:TEX.bannerTeal, yaw:0 },
+    { x: 17.5, y:4.4, z: 3.6, tex:TEX.bannerRed, yaw:0 },
+    { x:-14.0, y:4.4, z:-3.6, tex:TEX.bannerRed, yaw:0 },
+    { x: 17.5, y:4.4, z:-8.2, tex:TEX.bannerTeal, yaw:0 },
+    { x:-9.0,  y:4.0, z:-31.9, tex:TEX.bannerRed, yaw:0 },
+    { x: 7.6,  y:4.0, z:-33.4, tex:TEX.bannerRed, yaw:0 },
   ];
 
   // === Unique Biome 3-Lane Roadways, Archways, Braziers & Jungle Landmarks ===
-  // WEST = Emerald Garden (Green), MID = Sunstone Citadel (Gold), EAST = Crimson Foundry (Volcanic Red/Orange)
+  // WEST = Emerald Garden (narrower curving green lane), MID = Sunstone Citadel (gold), EAST = Crimson Foundry (wider obsidian lane)
   const LANE_ROADS = [
     { x:  0,   z:  0, w: 9.2, d: 72.0, col:[0.36, 0.30, 0.22], stripe:[1.00, 0.80, 0.24], zone:'mid' },   // Sunstone Gold
-    { x:-28.5, z:  0, w: 7.8, d: 66.0, col:[0.13, 0.28, 0.20], stripe:[0.22, 0.96, 0.52], zone:'west' },  // Emerald Garden
-    { x: 28.5, z:  0, w: 7.8, d: 66.0, col:[0.26, 0.14, 0.16], stripe:[1.00, 0.42, 0.12], zone:'east' },  // Crimson Foundry
-    { x:  0,   z: 18, w: 64.0, d: 6.2, col:[0.19, 0.25, 0.30], stripe:[0.00, 0.96, 0.83], zone:'ally' },
-    { x:  0,   z:-18, w: 64.0, d: 6.2, col:[0.24, 0.19, 0.24], stripe:[1.00, 0.28, 0.34], zone:'enemy' },
-    { x:  0,   z:  0, w: 58.0, d: 5.2, col:[0.12, 0.32, 0.40], stripe:[0.28, 0.88, 1.00], zone:'river' }, // Azure River Crossing
+    { x:-30.0, z:  0, w: 6.8, d: 66.0, col:[0.13, 0.28, 0.20], stripe:[0.22, 0.96, 0.52], zone:'west' },  // Emerald Garden (tighter)
+    { x: 27.5, z:  0, w: 8.6, d: 66.0, col:[0.26, 0.14, 0.16], stripe:[1.00, 0.42, 0.12], zone:'east' },  // Crimson Foundry (wider)
+    { x:  0,   z: 19, w: 66.0, d: 6.0, col:[0.19, 0.25, 0.30], stripe:[0.00, 0.96, 0.83], zone:'ally' },
+    { x:  0,   z:-17, w: 66.0, d: 6.2, col:[0.24, 0.19, 0.24], stripe:[1.00, 0.28, 0.34], zone:'enemy' },
+    { x:  0,   z:-1.5,w: 60.0, d: 5.2, col:[0.12, 0.32, 0.40], stripe:[0.28, 0.88, 1.00], zone:'river' }, // Azure River Crossing
   ];
   const ARCHES = [
     { x:  0,   z: 29.0, span: 12.0, h: 6.4, yaw: 0, accent:[0.0, 0.96, 0.83], body:[0.80, 0.86, 0.88] }, // Ally Gate
-    { x:  0,   z:-29.0, span: 12.0, h: 6.4, yaw: 0, accent:[1.0, 0.28, 0.32], body:[0.30, 0.20, 0.22] }, // Enemy Gate
-    { x:-28.5, z: 13.0, span:  9.0, h: 5.5, yaw: 0, accent:[0.22, 0.96, 0.52], body:[0.24, 0.42, 0.30] }, // Emerald Pergola
-    { x:-28.5, z:-13.0, span:  9.0, h: 5.5, yaw: 0, accent:[0.22, 0.96, 0.52], body:[0.24, 0.42, 0.30] },
-    { x: 28.5, z: 13.0, span:  9.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] }, // Foundry Iron Gate
-    { x: 28.5, z:-13.0, span:  9.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] },
+    { x:  0,   z:-28.5, span: 12.0, h: 6.4, yaw: 0, accent:[1.0, 0.28, 0.32], body:[0.30, 0.20, 0.22] }, // Enemy Gate
+    { x:-30.0, z: 14.0, span:  8.4, h: 5.5, yaw: 0, accent:[0.22, 0.96, 0.52], body:[0.24, 0.42, 0.30] }, // Emerald Pergola
+    { x:-30.0, z:-12.0, span:  8.4, h: 5.5, yaw: 0, accent:[0.22, 0.96, 0.52], body:[0.24, 0.42, 0.30] },
+    { x: 27.5, z: 11.5, span: 10.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] }, // Foundry Iron Gate
+    { x: 27.5, z:-14.5, span: 10.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] },
   ];
   const BRAZIERS = [
-    [-5.5, 22.5, [0.0,0.96,0.83]], [5.5, 22.5, [0.0,0.96,0.83]],
-    [-5.5, 11.0, [1.0,0.80,0.22]], [5.5, 11.0, [1.0,0.80,0.22]],
-    [-5.5, -3.5, [1.0,0.78,0.20]], [5.5, -3.5, [1.0,0.78,0.20]],
-    [-5.5,-22.5, [1.0,0.28,0.28]], [5.5,-22.5, [1.0,0.28,0.28]],
-    [-33.5,  8.0, [0.22,0.96,0.52]], [-33.5, -8.0, [0.22,0.96,0.52]], // Emerald West
-    [ 33.5,  8.0, [1.00,0.40,0.10]], [ 33.5, -8.0, [1.00,0.40,0.10]], // Foundry East
+    [-5.8, 22.8, [0.0,0.96,0.83]], [5.4, 21.8, [0.0,0.96,0.83]],
+    [-6.0, 10.5, [1.0,0.80,0.22]], [5.5, 12.0, [1.0,0.80,0.22]],
+    [-5.5, -4.5, [1.0,0.78,0.20]], [6.0, -2.5, [1.0,0.78,0.20]],
+    [-5.8,-21.8, [1.0,0.28,0.28]], [5.5,-23.2, [1.0,0.28,0.28]],
+    [-34.8,  9.5, [0.22,0.96,0.52]], [-34.8, -6.5, [0.22,0.96,0.52]], // Emerald West
+    [ 33.0,  7.0, [1.00,0.40,0.10]], [ 33.0, -9.5, [1.00,0.40,0.10]], // Foundry East
   ];
   const MONOLITHS = [
-    { x:-21.5, z:  5.0, col:[0.00, 0.92, 1.00] }, // Azure Shrine (West Jungle)
-    { x:-21.5, z: -5.0, col:[0.22, 0.96, 0.56] },
-    { x: 21.5, z:  5.0, col:[0.72, 0.36, 1.00] }, // Violet Ruins (East Jungle)
-    { x: 21.5, z: -5.0, col:[1.00, 0.38, 0.14] },
+    { x:-21.5, z:  6.0, col:[0.00, 0.92, 1.00] }, // Azure Shrine (West Jungle)
+    { x:-22.5, z: -6.0, col:[0.22, 0.96, 0.56] },
+    { x: 21.0, z:  4.0, col:[0.72, 0.36, 1.00] }, // Violet Ruins (East Jungle)
+    { x: 22.0, z: -7.0, col:[1.00, 0.38, 0.14] },
   ];
 
   // =========================================================================
@@ -3368,9 +3368,9 @@
       ctx.strokeStyle='rgba(0,245,212,0.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mx(0),my(37),7.5*sc,0,Math.PI*2); ctx.stroke();
       ctx.strokeStyle='rgba(255,70,85,0.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mx(0),my(-37),7.5*sc,0,Math.PI*2); ctx.stroke();
       ctx.font='bold 11px sans-serif';
-      ctx.fillStyle='#4ADE80'; ctx.fillText('W', mx(-28.5)-5, my(0)-8);
+      ctx.fillStyle='#4ADE80'; ctx.fillText('W', mx(-30.0)-5, my(0)-8);
       ctx.fillStyle='#FDE047'; ctx.fillText('MID', mx(0)-11, my(12));
-      ctx.fillStyle='#FB923C'; ctx.fillText('E', mx(28.5)-4, my(0)-8);
+      ctx.fillStyle='#FB923C'; ctx.fillText('E', mx(27.5)-4, my(0)-8);
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
         if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':'#FF4655'; ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
