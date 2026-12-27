@@ -416,6 +416,7 @@
       <button class="hud-mini-btn" id="btn-team" style="display:none">TEAM</button>
       <button class="hud-mini-btn" id="btn-bots" style="display:none">BOTS: ON</button>
       <button class="hud-mini-btn" id="btn-touch-toggle">TOUCH</button>
+      <button class="hud-mini-btn" id="btn-fs">FS</button>
       <button class="hud-mini-btn" id="btn-pause">MENU</button>
     </div>
     <div id="kill-feed"></div>
@@ -2210,17 +2211,111 @@
   }
   window.addEventListener('resize', applyTouchVisibility);
 
-  window.addEventListener('keydown', (e) => {
-    if(e.target.tagName==='INPUT') return;
-    const k=e.code; keys[k]=true; if(gameState!=='play') return;
-    if(k==='KeyR') startReload(); if(k==='KeyQ') useDash(); if(k==='KeyE') useSmoke(); if(k==='KeyC') useFlash(); if(k==='KeyX') useUlt();
-    if(k==='KeyI'||k==='KeyY') startInspect();
-    if(k==='Digit1') equipWeapon('vandal'); if(k==='Digit2') equipWeapon('ghost'); if(k==='Digit3') equipWeapon('knife'); if(k==='Digit4') equipWeapon('operator');
-    if(k==='KeyB') toggleBuyMenu(); if(k==='Escape'&&buyOpen) toggleBuyMenu(false);
-    if(k==='ControlLeft'||k==='ControlRight') player.crouch=true;
-    if(k==='Space'&&player.onGround){ player.vy=6.2; player.onGround=false; }
+  // =========================================================================
+  // FULLSCREEN & KEYBOARD SHORTCUT LOCK (blocks browser shortcuts in-game)
+  // =========================================================================
+  const LOCKED_KEYS = [
+    'Escape','Tab','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
+    'AltLeft','AltRight','ControlLeft','ControlRight','MetaLeft','MetaRight',
+    'KeyW','KeyA','KeyS','KeyD','KeyR','KeyT','KeyN','KeyL','KeyQ','KeyE','KeyC','KeyX','KeyB','KeyI','KeyY','Space'
+  ];
+  function isGameFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function updateFsBtn() {
+    const b = document.getElementById('btn-fs');
+    if (!b) return;
+    const fs = isGameFullscreen();
+    b.textContent = fs ? 'EXIT FS' : 'FS';
+    b.classList.toggle('on', fs);
+  }
+  async function lockGameKeys() {
+    if (navigator.keyboard && typeof navigator.keyboard.lock === 'function') {
+      try { await navigator.keyboard.lock(LOCKED_KEYS); } catch (_) {}
+    }
+  }
+  function unlockGameKeys() {
+    if (navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
+      try { navigator.keyboard.unlock(); } catch (_) {}
+    }
+  }
+  async function enterGameFullscreen() {
+    const el = document.documentElement;
+    if (!isGameFullscreen()) {
+      try {
+        if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } catch (_) {}
+    }
+    await lockGameKeys();
+    updateFsBtn();
+  }
+  async function exitGameFullscreen() {
+    unlockGameKeys();
+    if (isGameFullscreen()) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (_) {}
+    }
+    updateFsBtn();
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (isGameFullscreen() && gameState === 'play') lockGameKeys();
+    else unlockGameKeys();
+    updateFsBtn();
   });
-  window.addEventListener('keyup', (e) => { keys[e.code]=false; if(e.code==='ControlLeft'||e.code==='ControlRight') player.crouch=false; });
+  document.addEventListener('webkitfullscreenchange', updateFsBtn);
+  document.getElementById('btn-fs').addEventListener('click', () => {
+    if (isGameFullscreen()) exitGameFullscreen();
+    else enterGameFullscreen();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    const k = e.code;
+    keys[k] = true;
+    if (gameState !== 'play') return;
+
+    // Block browser & fullscreen shortcut combos (Ctrl/Meta/Alt combos, F1-F12, Tab, Backspace, Space, Arrows)
+    const isFnKey = /^F\d{1,2}$/.test(k);
+    const isNavKey = k === 'Tab' || k === 'Backspace' || k === 'Space' || k.startsWith('Arrow') || k === 'Escape';
+    if (e.ctrlKey || e.metaKey || e.altKey || isFnKey || isNavKey) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    // In-game crouch still works on Ctrl
+    if (k === 'ControlLeft' || k === 'ControlRight') { player.crouch = true; return; }
+    // Ignore other Ctrl/Alt/Meta combos so browser shortcuts never trigger in-game
+    if (e.ctrlKey || e.metaKey || e.altKey || isFnKey) return;
+
+    if (k === 'KeyR') startReload();
+    if (k === 'KeyQ') useDash();
+    if (k === 'KeyE') useSmoke();
+    if (k === 'KeyC') useFlash();
+    if (k === 'KeyX') useUlt();
+    if (k === 'KeyI' || k === 'KeyY') startInspect();
+    if (k === 'Digit1') equipWeapon('vandal');
+    if (k === 'Digit2') equipWeapon('ghost');
+    if (k === 'Digit3') equipWeapon('knife');
+    if (k === 'Digit4') equipWeapon('operator');
+    if (k === 'KeyB') toggleBuyMenu();
+    if (k === 'Escape') {
+      if (settingsOpen) toggleSettings(false);
+      else if (buyOpen) toggleBuyMenu(false);
+    }
+    if (k === 'Space' && player.onGround) { player.vy = 6.2; player.onGround = false; }
+  }, { capture: true });
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'ControlLeft' || e.code === 'ControlRight') player.crouch = false;
+  });
+  window.addEventListener('dragstart', (e) => { if (gameState === 'play') e.preventDefault(); });
+  window.addEventListener('selectstart', (e) => { if (gameState === 'play' && e.target.tagName !== 'INPUT') e.preventDefault(); });
+  window.addEventListener('beforeunload', (e) => {
+    if (gameState === 'play') { e.preventDefault(); e.returnValue = ''; }
+  });
 
   // Scroll wheel to switch weapons & knife smoothly!
   const WEAPON_ORDER = ['vandal', 'phantom', 'operator', 'ghost', 'knife'];
@@ -2241,7 +2336,9 @@
   let mouseDragging=false, lastMX=0, lastMY=0;
   canvas.addEventListener('pointerdown', (e) => {
     if(e.pointerType==='touch'||gameState!=='play'||buyOpen) return;
+    if (e.button === 1) { e.preventDefault(); return; } // Block middle-click autoscroll
     SFX.ensure();
+    if (!isGameFullscreen() && !isTouchDevice()) enterGameFullscreen();
     if(e.button===0){ if(!isTouchDevice()&&document.pointerLockElement!==canvas){try{canvas.requestPointerLock&&canvas.requestPointerLock();}catch(_){}} mouseDragging=true;lastMX=e.clientX;lastMY=e.clientY;firing=true;if(!WEAPONS[player.weaponId].auto)fireWeapon(); }
     else if(e.button===2) { if(player.weaponId==='knife') fireWeapon(true); else player.ads=!player.ads; }
   });
@@ -2362,6 +2459,7 @@
   document.getElementById('room-pill').addEventListener('click',()=>{ if(!mp.roomCode)return; const u=`${location.origin}/?room=${mp.roomCode}`; navigator.clipboard&&navigator.clipboard.writeText(u).catch(()=>{}); toast(`COPIED: ${u}`); });
   document.getElementById('btn-pause').addEventListener('click',()=>{
     gameState='menu'; buyOpen=false; if(document.pointerLockElement) document.exitPointerLock();
+    exitGameFullscreen();
     mp.manualClose=true; stopMpTimers();
     if(mp.ws){ mpSend({type:'leave'}); try{mp.ws.close();}catch(_){} mp.ws=null; }
     mp.connected=false; mp.roomCode=null; mp.peers.clear();
@@ -2404,7 +2502,7 @@
   document.getElementById('btn-join-room').addEventListener('click',()=>{SFX.ensure();connectAndJoinRoom({create:false,code:document.getElementById('join-code').value.trim().toUpperCase()});});
 
   function startGame() {
-    SFX.ensure(); gameState='play'; if(gameMode!=='mp'){scoreAlly=0;scoreEnemy=0;}
+    SFX.ensure(); enterGameFullscreen(); gameState='play'; if(gameMode!=='mp'){scoreAlly=0;scoreEnemy=0;}
     totalKills=0;totalHS=0;totalDeaths=0;streakCount=0;
     matchTimer=gameMode==='range'||gameMode==='mp'||gameMode==='moba'?420:120;
     resetEntities(); syncAgentKitUI();
