@@ -1340,7 +1340,7 @@
   // =========================================================================
   // 7. MAP — ASCENT YARD (With Trees, Banners, Pedestal & Radianite Props)
   // =========================================================================
-  const MAP_HALF = 28;
+  const MAP_HALF = 44;
   const colliders = [];
   function addBox(x,y,z,w,h,d,matName,col=[1,1,1],tileScale=4) {
     const tex = TEX[matName]||null, isCrate = matName==='radCrate'||matName==='woodCrate';
@@ -1348,93 +1348,73 @@
     const mesh = makeBoxMesh(w,h,d,tu,tv), model = M4.create(); M4.translate(model,x,y,z);
     colliders.push({ x,y,z,w,h,d,matName,tex,col,mesh,model });
   }
-  const floorMesh = makeBoxMesh(MAP_HALF*2, 0.4, MAP_HALF*2, 14, 14);
+  const floorMesh = makeBoxMesh(MAP_HALF*2, 0.4, MAP_HALF*2, 22, 22);
   const floorModel = M4.create(); M4.translate(floorModel, 0, -0.2, 0);
 
-  addBox(0,4.5,-MAP_HALF,MAP_HALF*2,9,1.4,'sandWall',[1,1,1],6);
-  addBox(0,4.5, MAP_HALF,MAP_HALF*2,9,1.4,'sandWall',[1,1,1],6);
-  addBox(-MAP_HALF,4.5,0,1.4,9,MAP_HALF*2,'sandWall',[1,1,1],6);
-  addBox( MAP_HALF,4.5,0,1.4,9,MAP_HALF*2,'sandWall',[1,1,1],6);
-  addBox(-19,7.5,-26,9,15,5,'archAccent',[1,1,1],5);
-  addBox( 21,8.5,-24,8,17,6,'sandWall',[0.95,0.9,0.84],5);
-  addBox(-24,7.2,21,7,14.4,8,'sandWall',[0.92,0.86,0.8],5);
-  addBox( 18,7.2,25,10,14.4,6,'archAccent',[1,1,1],5);
+  // Outer perimeter walls (88m x 88m spacious arena)
+  addBox(0,5.0,-MAP_HALF,MAP_HALF*2,10,1.6,'sandWall',[1,1,1],7);
+  addBox(0,5.0, MAP_HALF,MAP_HALF*2,10,1.6,'sandWall',[1,1,1],7);
+  addBox(-MAP_HALF,5.0,0,1.6,10,MAP_HALF*2,'sandWall',[1,1,1],7);
+  addBox( MAP_HALF,5.0,0,1.6,10,MAP_HALF*2,'sandWall',[1,1,1],7);
 
-  addBox(0,2.5,-2,6.5,5,1.2,'slateWall',[1,1,1],3);
-  addBox(-7.5,2.6,5,2.2,5.2,7.5,'sandWall',[1,1,1],4);
-  addBox( 7.5,2.6,5,2.2,5.2,7.5,'sandWall',[1,1,1],4);
-  addBox(-7.5,2.6,-9,2.2,5.2,7,'sandWall',[1,1,1],4);
-  addBox( 7.5,2.6,-9,2.2,5.2,7,'sandWall',[1,1,1],4);
+  // Corner architectural landmarks (framed sky silhouettes, well out of lane paths)
+  addBox(-34,8.5,-38,10,17,7,'archAccent',[1,1,1],6);
+  addBox( 34,9.5,-38,10,19,7,'sandWall',[0.95,0.9,0.84],6);
+  addBox(-35,8.0, 36,10,16,8,'sandWall',[0.92,0.86,0.8],6);
+  addBox( 35,8.0, 36,10,16,8,'archAccent',[1,1,1],6);
 
-  addBox(-2.2,0.75,2.6,1.6,1.5,1.6,'woodCrate');
-  addBox( 2.8,0.75,-5.8,1.6,1.5,1.6,'radCrate');
+  // Wide 3-Lane Divider Walls (Mid / West / East — 14m+ wide open lanes!)
+  addBox(-15.5,2.6, 10, 2.0,5.2,9.0,'archAccent',[1,1,1],5);
+  addBox( 15.5,2.6, 10, 2.0,5.2,9.0,'archAccent',[1,1,1],5);
+  addBox(-15.5,2.6,-10, 2.0,5.2,9.0,'sandWall',[1,1,1],5);
+  addBox( 15.5,2.6,-10, 2.0,5.2,9.0,'sandWall',[1,1,1],5);
 
-  addBox(-17.5,0.9,-15,2.0,1.8,2.0,'radCrate');
-  addBox(-17.5,2.5,-15,1.6,1.4,1.6,'radCrate');
-  addBox(-20.2,0.9,-13.2,1.7,1.8,1.7,'woodCrate');
-  addBox(-14,2.4,-19,1.6,4.8,7,'archAccent');
-  addBox(-22,0.7,-4,2.2,1.4,1.8,'woodCrate');
-  addBox(-18,0.75,10,2.0,1.5,2.0,'radCrate');
-  addBox(-15,2.2,14,5,4.4,1.5,'slateWall');
+  // Mid courtyard low cover & tactical jump-up boxes (generous sightlines)
+  addBox( 0.0,0.85, 6.0, 4.6,1.7,1.6,'slateWall',[1,1,1],3);
+  addBox(-5.8,0.65, 16.0,2.2,1.3,2.0,'woodCrate');
+  addBox( 5.8,0.65, 16.0,2.2,1.3,2.0,'radCrate');
+  addBox(-7.2,0.75, 0.5, 2.2,1.5,2.2,'radCrate');
+  addBox( 7.2,0.75, 0.5, 2.2,1.5,2.2,'woodCrate');
 
-  addBox(17.5,0.9,-15,2.2,1.8,2.2,'radCrate');
-  addBox(20.0,0.9,-12.6,1.8,1.8,1.8,'woodCrate');
-  addBox(14,2.4,-19,1.6,4.8,7,'archAccent');
-  addBox(21.5,0.75,-3.5,2.2,1.5,2.2,'radCrate');
-  addBox(17.5,0.75,9.5,2.1,1.5,2.1,'woodCrate');
-  addBox(15,2.2,14,5,4.4,1.5,'slateWall');
+  // Outer Tower peeking pillars (spaced wide at ±6.8m from tower at (0, -8))
+  addBox(-6.8,2.0,-8.0,1.8,4.0,1.8,'slateWall',[1,1,1],2);
+  addBox( 6.8,2.0,-8.0,1.8,4.0,1.8,'slateWall',[1,1,1],2);
 
-  addBox(0,1.1,19.5,8,2.2,1.2,'slateWall');
-  addBox(0,1.1,-20.5,7,2.2,1.2,'slateWall');
+  // West & East Jungle flank cover (open, breathable side routes)
+  addBox(-29,2.4,-2, 2.0,4.8,7.0,'slateWall',[1,1,1],4);
+  addBox( 29,2.4,-2, 2.0,4.8,7.0,'slateWall',[1,1,1],4);
+  addBox(-28,0.85,17, 2.4,1.7,2.4,'woodCrate');
+  addBox( 28,0.85,17, 2.4,1.7,2.4,'radCrate');
+  addBox(-30,0.85,-18,2.4,1.7,2.4,'radCrate');
+  addBox( 30,0.85,-18,2.4,1.7,2.4,'woodCrate');
 
-  // === Tactical Expansion: 3-Lane Flanks, Jungle Chokes, Defense Pillars & Jump Ledges ===
-  // Mid-to-flank connector choke walls (creates true West / Mid / East lanes)
-  addBox(-12.5,2.4,2.5,1.6,4.8,6.0,'archAccent',[1,1,1],4);
-  addBox( 12.5,2.4,2.5,1.6,4.8,6.0,'archAccent',[1,1,1],4);
-  addBox(-12.5,2.4,-7.5,1.6,4.8,4.2,'sandWall',[1,1,1],4);
-  addBox( 12.5,2.4,-7.5,1.6,4.8,4.2,'sandWall',[1,1,1],4);
-  // Outer Tower peeking pillars (tactical cover vs tower laser & defenders)
-  addBox(-4.6,1.8,-10.5,1.5,3.6,1.5,'slateWall',[1,1,1],2);
-  addBox( 4.6,1.8,-10.5,1.5,3.6,1.5,'slateWall',[1,1,1],2);
-  // Enemy Core flanking sanctuary pillars
-  addBox(-5.6,2.1,-18.0,1.8,4.2,1.8,'archAccent',[1,1,1],3);
-  addBox( 5.6,2.1,-18.0,1.8,4.2,1.8,'archAccent',[1,1,1],3);
-  // Ally base crossfire elbow cover & fountain flanking pillars
-  addBox(-8.5,1.6,18.2,4.2,3.2,1.4,'sandWall',[1,1,1],3);
-  addBox( 8.5,1.6,18.2,4.2,3.2,1.4,'sandWall',[1,1,1],3);
-  addBox(-5.2,1.3,22.2,1.4,2.6,1.4,'slateWall',[1,1,1],2);
-  addBox( 5.2,1.3,22.2,1.4,2.6,1.4,'slateWall',[1,1,1],2);
-  // West & East Jungle ambush cubbies & high-ground jump-up crates
-  addBox(-23.0,2.2,-9.5,4.2,4.4,1.5,'slateWall',[1,1,1],3);
-  addBox( 23.0,2.2,-9.5,4.2,4.4,1.5,'slateWall',[1,1,1],3);
-  addBox(-23.5,2.0,4.5,3.8,4.0,1.5,'sandWall',[1,1,1],3);
-  addBox( 23.5,2.0,4.5,3.8,4.0,1.5,'sandWall',[1,1,1],3);
-  addBox(-15.5,0.65,6.8,1.9,1.3,1.9,'woodCrate');
-  addBox( 15.5,0.65,6.8,1.9,1.3,1.9,'radCrate');
-  addBox(-15.5,0.65,-5.5,1.8,1.3,1.8,'radCrate');
-  addBox( 15.5,0.65,-5.5,1.8,1.3,1.8,'woodCrate');
-  // Mid skirmish off-angle low cover / jump-up steps
-  addBox(-4.8,0.55,10.5,2.0,1.1,1.4,'woodCrate');
-  addBox( 4.8,0.55,10.5,2.0,1.1,1.4,'woodCrate');
-  addBox(-3.6,0.55,13.5,1.5,1.1,1.5,'radCrate');
-  addBox( 3.6,0.55,13.5,1.5,1.1,1.5,'radCrate');
-  // Side-lane arches framing the jungle routes
-  addBox(-18.5,2.6,1.2,1.6,5.2,3.4,'archAccent',[1,1,1],3);
-  addBox( 18.5,2.6,1.2,1.6,5.2,3.4,'archAccent',[1,1,1],3);
+  // Inner Tower defense bastions (framing West (-16,-24) & East (16,-24) towers)
+  addBox(-22.5,2.1,-24,1.8,4.2,5.0,'archAccent',[1,1,1],4);
+  addBox( 22.5,2.1,-24,1.8,4.2,5.0,'archAccent',[1,1,1],4);
 
-  const SITE_A = { x:-18, z:-15, r:4.5 }, SITE_B = { x:18, z:-15, r:4.5 };
-  const siteMesh = makeBoxMesh(6, 0.04, 6, 1, 1);
+  // Enemy Core Sanctuary pillars (framing (0,-37))
+  addBox(-8.2,2.2,-33.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
+  addBox( 8.2,2.2,-33.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
+
+  // Ally Base Fountain pillars & crossfire cover (framing (0,+37))
+  addBox(-8.5,1.8,31.5,4.8,3.6,1.6,'sandWall',[1,1,1],4);
+  addBox( 8.5,1.8,31.5,4.8,3.6,1.6,'sandWall',[1,1,1],4);
+  addBox(-7.2,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
+  addBox( 7.2,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
+
+  const SITE_A = { x:-26, z:-18, r:5.0 }, SITE_B = { x:26, z:-18, r:5.0 };
+  const siteMesh = makeBoxMesh(7, 0.04, 7, 1, 1);
   const siteAMat = M4.create(); M4.translate(siteAMat, SITE_A.x, 0.02, SITE_A.z);
   const siteBMat = M4.create(); M4.translate(siteBMat, SITE_B.x, 0.02, SITE_B.z);
 
-  const TREES = [[-11,16],[11,16],[-23,-22],[23,-22],[-11,-24],[11,-24],[-24,13],[24,13],[-16,-22],[16,-22]];
+  const TREES = [[-19,24],[19,24],[-37,-22],[37,-22],[-18,-36],[18,-36],[-37,22],[37,22],[-10,27],[10,27]];
   const BANNERS = [
-    { x:-7.5, y:4.2, z:1.1, tex:TEX.bannerRed, yaw:0 },
-    { x: 7.5, y:4.2, z:1.1, tex:TEX.bannerTeal, yaw:0 },
-    { x:-14, y:4.0, z:-15.3, tex:TEX.bannerRed, yaw:0 },
-    { x: 14, y:4.0, z:-15.3, tex:TEX.bannerTeal, yaw:0 },
-    { x:-12.5, y:4.1, z:-0.4, tex:TEX.bannerTeal, yaw:0 },
-    { x: 12.5, y:4.1, z:-0.4, tex:TEX.bannerRed, yaw:0 },
+    { x:-15.5, y:4.4, z: 5.2, tex:TEX.bannerTeal, yaw:0 },
+    { x: 15.5, y:4.4, z: 5.2, tex:TEX.bannerRed, yaw:0 },
+    { x:-15.5, y:4.4, z:-5.2, tex:TEX.bannerRed, yaw:0 },
+    { x: 15.5, y:4.4, z:-5.2, tex:TEX.bannerTeal, yaw:0 },
+    { x:-8.2,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
+    { x: 8.2,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
   ];
 
   // =========================================================================
@@ -1471,11 +1451,24 @@
     alive:true, respawnTimer:0, respawnMax:2.2, deathAnimT:0, lastKiller:{name:'ENEMY',weapon:'VANDAL',isHS:false}
   };
   const enemies=[], smokes=[], hazards=[], projectiles=[], tracers=[], particles=[], shells=[];
-  let mobaObjs = {
-    tower: { x:0, y:0, z:-10.5, hp:420, maxHp:420, alive:true, shootCD:1.2, hitFlash:0 },
-    enemyCore: { x:0, y:0, z:-23.5, hp:700, maxHp:700, alive:true, hitFlash:0 },
-    allyCore: { x:0, y:0, z:24.2, hp:700, maxHp:700, alive:true }
-  };
+  const TOWER_KEYS = ['tower', 'towerW', 'towerE'];
+  function makeMobaObjs() {
+    return {
+      tower:     { name:'OUTER TOWER',      x:0,   y:0, z:-8.0,  hp:680,  maxHp:680,  dmg:22, alive:true, shootCD:1.1, hitFlash:0 },
+      towerW:    { name:'WEST INNER TOWER', x:-16, y:0, z:-24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
+      towerE:    { name:'EAST INNER TOWER', x: 16, y:0, z:-24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
+      enemyCore: { name:'ENEMY CORE',       x:0,   y:0, z:-37.0, hp:1100, maxHp:1100, dmg:0,  alive:true, hitFlash:0 },
+      allyCore:  { name:'ALLY CORE',        x:0,   y:0, z: 37.0, hp:1100, maxHp:1100, dmg:0,  alive:true }
+    };
+  }
+  function towersAliveCount() { return TOWER_KEYS.filter(k => mobaObjs[k] && mobaObjs[k].alive).length; }
+  function isObjImmune(key) {
+    if (key === 'tower') return false;
+    if (key === 'towerW' || key === 'towerE') return !!(mobaObjs.tower && mobaObjs.tower.alive);
+    if (key === 'enemyCore') return towersAliveCount() > 0;
+    return false;
+  }
+  let mobaObjs = makeMobaObjs();
   let bossTimer = 18;
   let spikeState = { planted:false, site:null, x:0, y:0.1, z:0, timer:40, plantProg:0 };
   const BOT_NAMES = ['REX','NOVA','VIPER','CYPH','RAZE','SOVA','OMEN','SAGE','REYNA','JADE'];
@@ -1705,17 +1698,17 @@
   // =========================================================================
   const AGENT_KEYS = ['kestrel','viperex','pyrox','sentinel'];
   function spawnEnemy(idx, posOverride=null, kind='hero') {
-    const spots=[{x:0,z:-14},{x:-16,z:-12},{x:16,z:-12},{x:-11,z:-20},{x:11,z:-20},{x:0,z:-22},{x:-19,z:2},{x:19,z:2}];
+    const spots=[{x:0,z:-16},{x:-24,z:-14},{x:24,z:-14},{x:-16,z:-30},{x:16,z:-30},{x:0,z:-31},{x:-28,z:2},{x:28,z:2}];
     const sp=posOverride||spots[(idx+Math.floor(Math.random()*3))%spots.length];
     const isCreep = kind==='creep', isBrute = kind==='brute', isBoss = kind==='boss';
-    const maxHp = isBoss ? 550 : (isBrute ? 240 : (isCreep ? 75 : (gameMode==='moba'?135:100)));
-    const scale = isBoss ? 1.78 : (isBrute ? 1.38 : (isCreep ? 0.78 : 1.0));
+    const maxHp = isBoss ? 580 : (isBrute ? 260 : (isCreep ? 80 : (gameMode==='moba'?140:100)));
+    const scale = isBoss ? 1.82 : (isBrute ? 1.40 : (isCreep ? 0.78 : 1.0));
     const name = isBoss ? 'MID-BOSS' : (isBrute ? 'SIEGE BRUTE' : (isCreep ? 'CREEP' : BOT_NAMES[idx%BOT_NAMES.length]));
-    const xpVal = isBoss ? 240 : (isBrute ? 95 : (isCreep ? 35 : 120));
-    const goldVal = isBoss ? 200 : (isBrute ? 75 : (isCreep ? 25 : 100));
+    const xpVal = isBoss ? 250 : (isBrute ? 95 : (isCreep ? 35 : 120));
+    const goldVal = isBoss ? 210 : (isBrute ? 75 : (isCreep ? 25 : 100));
     return {
       id:idx, name, kind, scale, xpVal, goldVal, agent: isBoss?'pyrox':(isBrute?'sentinel':(isCreep?'kestrel':AGENT_KEYS[idx%AGENT_KEYS.length])),
-      x:sp.x+(posOverride?0:(Math.random()-0.5)*3), y:0, z:sp.z+(posOverride?0:(Math.random()-0.5)*2),
+      x:sp.x+(posOverride?0:(Math.random()-0.5)*4), y:0, z:sp.z+(posOverride?0:(Math.random()-0.5)*3),
       yaw:0, hp:maxHp, maxHp, alive:true, respawnT:0, deathT:0,
       strafeDir:Math.random()>0.5?1:-1, strafeT:1+Math.random()*1.4, shootCD: isBoss?0.55:(isBrute?0.85:0.75+Math.random()*0.6),
       reactT:0.34, blindT:0, slowT:0, hitFlash:0, shotAnim:0, walkT:Math.random()*6, speed:0, inLOS:false,
@@ -1726,24 +1719,20 @@
   function resetEntities() {
     enemies.length=0; smokes.length=0; hazards.length=0; projectiles.length=0; tracers.length=0; particles.length=0; shells.length=0;
     spikeState={planted:false,site:null,x:0,y:0.1,z:0,timer:42,plantProg:0};
-    mobaObjs = {
-      tower: { x:0, y:0, z:-10.5, hp:420, maxHp:420, alive:true, shootCD:1.2, hitFlash:0 },
-      enemyCore: { x:0, y:0, z:-23.5, hp:700, maxHp:700, alive:true, hitFlash:0 },
-      allyCore: { x:0, y:0, z:24.2, hp:700, maxHp:700, alive:true }
-    };
+    mobaObjs = makeMobaObjs();
     bossTimer = 14;
-    if (gameMode==='range') { [-10,-5,0,5,10].forEach((rx,i)=>enemies.push(spawnEnemy(i,{x:rx,z:-12-(i%2)*3},'hero'))); player.x=0;player.y=0;player.z=8;player.yaw=0;player.pitch=0; }
+    if (gameMode==='range') { [-14,-7,0,7,14].forEach((rx,i)=>enemies.push(spawnEnemy(i,{x:rx,z:-16-(i%2)*4},'hero'))); player.x=0;player.y=0;player.z=12;player.yaw=0;player.pitch=0; }
     else if (gameMode==='moba') {
-      enemies.push(spawnEnemy(0,{x:-4.5,z:2},'creep'));
-      enemies.push(spawnEnemy(1,{x:0,z:0},'creep'));
-      enemies.push(spawnEnemy(2,{x:4.5,z:2},'creep'));
-      enemies.push(spawnEnemy(3,{x:0,z:-4.5},'brute'));
-      enemies.push(spawnEnemy(4,{x:-11,z:-14},'hero'));
-      enemies.push(spawnEnemy(5,{x:11,z:-14},'hero'));
-      player.x=0;player.y=0;player.z=20.5;player.yaw=0;player.pitch=0;
+      enemies.push(spawnEnemy(0,{x:-7,z:4},'creep'));
+      enemies.push(spawnEnemy(1,{x:0,z:2},'creep'));
+      enemies.push(spawnEnemy(2,{x:7,z:4},'creep'));
+      enemies.push(spawnEnemy(3,{x:0,z:-2},'brute'));
+      enemies.push(spawnEnemy(4,{x:-20,z:-16},'hero'));
+      enemies.push(spawnEnemy(5,{x:20,z:-16},'hero'));
+      player.x=0;player.y=0;player.z=31.5;player.yaw=0;player.pitch=0;
     }
-    else if (gameMode==='mp') { if(mpBotsOn) for(let i=0;i<3;i++) enemies.push(spawnEnemy(i)); const sz=mp.myTeam==='ally'?22.5:-22.5; player.x=(Math.random()-0.5)*6; player.y=0; player.z=sz; player.yaw=mp.myTeam==='ally'?0:Math.PI; player.pitch=0; }
-    else { for(let i=0;i<5;i++) enemies.push(spawnEnemy(i)); player.x=0;player.y=0;player.z=22.5;player.yaw=0;player.pitch=0; }
+    else if (gameMode==='mp') { if(mpBotsOn) for(let i=0;i<3;i++) enemies.push(spawnEnemy(i)); const sz=mp.myTeam==='ally'?33:-33; player.x=(Math.random()-0.5)*8; player.y=0; player.z=sz; player.yaw=mp.myTeam==='ally'?0:Math.PI; player.pitch=0; }
+    else { for(let i=0;i<5;i++) enemies.push(spawnEnemy(i)); player.x=0;player.y=0;player.z=32;player.yaw=0;player.pitch=0; }
     const kit = getAgentKit();
     player.level=1; player.xp=0; player.xpNeed=XP_TABLE[0]; player.gold=0;
     player.itemDmg=0; player.itemHp=0; player.itemSpd=0;
@@ -1849,14 +1838,16 @@
       if(tl!==null&&tl<hitDist){hitDist=tl;hitBot=e;hitPeer=null;hitObj=null;hitZone='leg';}
     }
     if (gameMode==='moba') {
-      const tw=mobaObjs.tower;
-      if(tw.alive){
-        const tt=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,tw.x-1.0,0,tw.z-1.0,tw.x+1.0,4.6,tw.z+1.0);
-        if(tt!==null&&tt<hitDist){hitDist=tt;hitObj='tower';hitBot=null;hitPeer=null;hitZone='body';}
+      for (const tk of TOWER_KEYS) {
+        const tw = mobaObjs[tk];
+        if (tw && tw.alive) {
+          const tt=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,tw.x-1.1,0,tw.z-1.1,tw.x+1.1,4.8,tw.z+1.1);
+          if(tt!==null&&tt<hitDist){hitDist=tt;hitObj=tk;hitBot=null;hitPeer=null;hitZone='body';}
+        }
       }
       const ec=mobaObjs.enemyCore;
       if(ec.alive){
-        const tc=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,ec.x-1.5,0,ec.z-1.5,ec.x+1.5,4.2,ec.z+1.5);
+        const tc=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,ec.x-1.6,0,ec.z-1.6,ec.x+1.6,4.4,ec.z+1.6);
         if(tc!==null&&tc<hitDist){hitDist=tc;hitObj='enemyCore';hitBot=null;hitPeer=null;hitZone='body';}
       }
     }
@@ -1887,11 +1878,13 @@
     }
     if (hitObj) {
       const obj = mobaObjs[hitObj];
-      if (hitObj === 'enemyCore' && mobaObjs.tower.alive) {
-        // Classic MOBA rule: Inner Nexus is 100% immune while Outer Tower stands!
+      if (isObjImmune(hitObj)) {
         showDmgPopup(hx, hy + 0.25, hz, 'IMMUNE', false);
         spawnParticles(hx, hy, hz, [0.45, 0.72, 1.0], 6, 3.8, 0.08, 0.28);
-        if (Date.now() - (player._coreHint || 0) > 2200) { player._coreHint = Date.now(); toast('DESTROY OUTER TOWER FIRST!'); }
+        if (Date.now() - (player._coreHint || 0) > 2200) {
+          player._coreHint = Date.now();
+          toast(hitObj==='enemyCore' ? `DESTROY ALL ${towersAliveCount()} TOWER(S) FIRST!` : 'DESTROY OUTER TOWER FIRST!');
+        }
       } else if (obj.alive) {
         const dmg = Math.round((isHeavy ? w.dmgHeavyBody : w.dmgBody) * dmgMult());
         obj.hp -= dmg; obj.hitFlash = 0.14;
@@ -1901,13 +1894,16 @@
           obj.alive = false; obj.hp = 0;
           spawnParticles(obj.x, 2.2, obj.z, [1, 0.45, 0.18], 32, 9.5, 0.18, 0.85);
           SFX.playUltActivate();
-          if (hitObj === 'tower') {
-            gainXP(200, 180, 'TOWER DOWN! CORE UNLOCKED!');
-            spawnParticles(mobaObjs.enemyCore.x, 2.4, mobaObjs.enemyCore.z, [0.45, 0.82, 1.0], 26, 8.5, 0.16, 0.8);
-            addKillFeed('YOU', 'OUTER TOWER', w.name, false, false);
-            toast('SHIELD DOWN! ENEMY CORE VULNERABLE!');
-          } else {
+          if (hitObj === 'enemyCore') {
             scoreAlly += 10; addKillFeed('YOU', 'ENEMY CORE', w.name, true, false); endMatch(true);
+          } else {
+            gainXP(200, 180, `${obj.name} DOWN!`);
+            addKillFeed('YOU', obj.name, w.name, false, false);
+            if (hitObj === 'tower') { toast('INNER TOWERS UNLOCKED!'); }
+            else if (towersAliveCount() === 0) {
+              spawnParticles(mobaObjs.enemyCore.x, 2.4, mobaObjs.enemyCore.z, [0.45, 0.82, 1.0], 28, 9.0, 0.18, 0.85);
+              toast('ALL TOWERS DOWN! ENEMY CORE VULNERABLE!');
+            }
           }
         }
       }
@@ -2056,9 +2052,15 @@
         spawnParticles(mx, 1.2, mz, [1,0.52,0.12], 36, 11.0, 0.22, 0.85);
         for (const e of enemies) if (e.alive && Math.hypot(e.x-mx, e.z-mz) < 7.5) dealAbilityDamage(e, 145, 'METEOR');
         if (gameMode==='moba') {
-          if (mobaObjs.tower.alive && Math.hypot(mobaObjs.tower.x-mx, mobaObjs.tower.z-mz) < 7.5) {
-            mobaObjs.tower.hp = Math.max(0, mobaObjs.tower.hp - 120); mobaObjs.tower.hitFlash = 0.2;
-            if (mobaObjs.tower.hp <= 0) { mobaObjs.tower.alive = false; gainXP(200, 180, 'TOWER DOWN!'); addKillFeed('YOU','OUTER TOWER','METEOR',false,false); toast('SHIELD DOWN! ENEMY CORE VULNERABLE!'); }
+          for (const tk of TOWER_KEYS) {
+            const tw = mobaObjs[tk];
+            if (tw && tw.alive && !isObjImmune(tk) && Math.hypot(tw.x-mx, tw.z-mz) < 7.5) {
+              tw.hp = Math.max(0, tw.hp - 120); tw.hitFlash = 0.2;
+              if (tw.hp <= 0) {
+                tw.alive = false; gainXP(200, 180, `${tw.name} DOWN!`); addKillFeed('YOU', tw.name, 'METEOR', false, false);
+                toast(tk==='tower' ? 'INNER TOWERS UNLOCKED!' : (towersAliveCount()===0 ? 'ALL TOWERS DOWN! ENEMY CORE VULNERABLE!' : `${tw.name} DESTROYED!`));
+              }
+            }
           }
         }
         toast('METEOR STRIKE!');
@@ -2435,7 +2437,9 @@
       document.getElementById('lvl-val').textContent = `LVL ${player.level}`;
       document.getElementById('xp-fill').style.width = `${Math.min(100, (player.xp / Math.max(1, player.xpNeed)) * 100)}%`;
       document.getElementById('gold-val').textContent = `${player.gold} G`;
-      document.getElementById('obj-tower-fill').style.width = `${Math.max(0, (mobaObjs.tower.hp / mobaObjs.tower.maxHp) * 100)}%`;
+      const totHp = TOWER_KEYS.reduce((s,k)=>s+(mobaObjs[k].alive?mobaObjs[k].hp:0),0);
+      const totMax = TOWER_KEYS.reduce((s,k)=>s+mobaObjs[k].maxHp,0);
+      document.getElementById('obj-tower-fill').style.width = `${Math.max(0, (totHp / totMax) * 100)}%`;
       document.getElementById('obj-core-fill').style.width = `${Math.max(0, (mobaObjs.enemyCore.hp / mobaObjs.enemyCore.maxHp) * 100)}%`;
     }
     const bt = document.getElementById('buff-tag');
@@ -2470,8 +2474,8 @@
       document.getElementById('death-respawn').textContent = `RESPAWNING IN ${Math.max(0, player.respawnTimer).toFixed(1)}s`;
       document.getElementById('death-bar').style.width = pct + '%';
       if (player.respawnTimer <= 0) {
-        player.alive=true; player.deathAnimT=0; player.hp=player.maxHp; player.shield=player.maxShield; player.x=(Math.random()-0.5)*6; player.y=0;
-        player.z=(gameMode==='mp'&&mp.myTeam==='enemy')?-22.5:21.5; player.vx=player.vy=player.vz=0; player.equipAnim=1.0;
+        player.alive=true; player.deathAnimT=0; player.hp=player.maxHp; player.shield=player.maxShield; player.x=(Math.random()-0.5)*8; player.y=0;
+        player.z=(gameMode==='mp'&&mp.myTeam==='enemy')?-33:31.5; player.vx=player.vy=player.vz=0; player.equipAnim=1.0;
         player.flashBlind=0; player.flashTimer=0;
         document.getElementById('death-overlay').style.display = 'none';
       }
@@ -2538,10 +2542,9 @@
     const promptEl=document.getElementById('interact-prompt'), bannerEl=document.getElementById('spike-banner');
     promptEl.style.display='none';
     if (gameMode==='moba') {
-      const tw = mobaObjs.tower; tw.hitFlash = Math.max(0, tw.hitFlash - dt);
       mobaObjs.enemyCore.hitFlash = Math.max(0, mobaObjs.enemyCore.hitFlash - dt);
       // Base Fountain Healing near Ally Core!
-      if (player.alive && Math.hypot(player.x - mobaObjs.allyCore.x, player.z - mobaObjs.allyCore.z) < 5.5) {
+      if (player.alive && Math.hypot(player.x - mobaObjs.allyCore.x, player.z - mobaObjs.allyCore.z) < 7.0) {
         if (player.hp < player.maxHp || player.shield < player.maxShield) {
           player.hp = Math.min(player.maxHp, player.hp + 24 * dt);
           player.shield = Math.min(player.maxShield, player.shield + 18 * dt);
@@ -2549,20 +2552,24 @@
           if (Date.now() - (player._fntHint || 0) > 3500) { player._fntHint = Date.now(); toast('FOUNTAIN HEALING'); }
         }
       }
-      if (tw.alive && player.alive) {
-        const td = Math.hypot(player.x - tw.x, player.z - tw.z);
-        if (td < 12.0) {
-          if (Date.now() - (player._twWarn || 0) > 4000) { player._twWarn = Date.now(); toast('TOWER AGGRO — RETREAT!'); }
-          tw.shootCD -= dt;
-          if (tw.shootCD <= 0) {
-            tw.shootCD = 1.15;
-            SFX.playShot('op');
-            tracers.push({ x0:tw.x, y0:4.2, z0:tw.z, x1:player.x, y1:player.y+1.2, z1:player.z, life:0.16, color:[1,0.22,0.26] });
-            const dmg = 18;
-            if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.6));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg;
-            player.dmgFlash = 0.72;
-            const resp = Math.min(4.5, 2.0 + (player.level - 1) * 0.25);
-            if(player.hp<=0){ scoreEnemy++; addKillFeed('OUTER TOWER','YOU','LASER',false,true); triggerPlayerDeath('OUTER TOWER','LASER',false,resp); }
+      for (const tk of TOWER_KEYS) {
+        const tw = mobaObjs[tk];
+        tw.hitFlash = Math.max(0, tw.hitFlash - dt);
+        if (tw.alive && player.alive) {
+          const td = Math.hypot(player.x - tw.x, player.z - tw.z);
+          if (td < 13.0) {
+            if (Date.now() - (player._twWarn || 0) > 4000) { player._twWarn = Date.now(); toast('TOWER AGGRO — RETREAT!'); }
+            tw.shootCD -= dt;
+            if (tw.shootCD <= 0) {
+              tw.shootCD = 1.1;
+              SFX.playShot('op');
+              tracers.push({ x0:tw.x, y0:4.2, z0:tw.z, x1:player.x, y1:player.y+1.2, z1:player.z, life:0.16, color:[1,0.22,0.26] });
+              const dmg = tw.dmg || 22;
+              if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.6));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg;
+              player.dmgFlash = 0.72;
+              const resp = Math.min(4.5, 2.0 + (player.level - 1) * 0.25);
+              if(player.hp<=0){ scoreEnemy++; addKillFeed(tw.name,'YOU','LASER',false,true); triggerPlayerDeath(tw.name,'LASER',false,resp); }
+            }
           }
         }
       }
@@ -2589,9 +2596,14 @@
         else if(pr.type==='fireball'){
           SFX.playShot('op'); spawnParticles(pr.x,pr.y,pr.z,[1,0.45,0.12],24,8.5,0.18,0.55);
           for(const e of enemies) if(e.alive && Math.hypot(e.x-pr.x,e.z-pr.z)<5.5) dealAbilityDamage(e,75,'FIREBALL');
-          if(gameMode==='moba'&&mobaObjs.tower.alive&&Math.hypot(mobaObjs.tower.x-pr.x,mobaObjs.tower.z-pr.z)<5.5){
-            mobaObjs.tower.hp=Math.max(0,mobaObjs.tower.hp-65); mobaObjs.tower.hitFlash=0.16;
-            if(mobaObjs.tower.hp<=0){ mobaObjs.tower.alive=false; gainXP(200,180,'TOWER DOWN!'); addKillFeed('YOU','OUTER TOWER','FIREBALL',false,false); toast('SHIELD DOWN! ENEMY CORE VULNERABLE!'); }
+          if(gameMode==='moba'){
+            for(const tk of TOWER_KEYS){
+              const tw=mobaObjs[tk];
+              if(tw&&tw.alive&&!isObjImmune(tk)&&Math.hypot(tw.x-pr.x,tw.z-pr.z)<5.5){
+                tw.hp=Math.max(0,tw.hp-65); tw.hitFlash=0.16;
+                if(tw.hp<=0){ tw.alive=false; gainXP(200,180,`${tw.name} DOWN!`); addKillFeed('YOU',tw.name,'FIREBALL',false,false); toast(tk==='tower'?'INNER TOWERS UNLOCKED!':(towersAliveCount()===0?'ALL TOWERS DOWN! ENEMY CORE VULNERABLE!':`${tw.name} DESTROYED!`)); }
+              }
+            }
           }
         }
         else { SFX.playFlash(); spawnParticles(pr.x,pr.y,pr.z,[1,0.88,0.25],20,7.5,0.14,0.4); if(gameMode==='mp') mpSend({type:'ability',kind:'flash',x:pr.x,y:pr.y,z:pr.z}); for(const e of enemies){ if(!e.alive)continue; const d=Math.hypot(e.x-pr.x,e.y+1.5-pr.y,e.z-pr.z); if(d<20&&rayWorld(pr.x,pr.y,pr.z,(e.x-pr.x)/d,(e.y+1.5-pr.y)/d,(e.z-pr.z)/d,d)>=d-0.5) e.blindT=3.2; } applyFlashToPlayer(pr.x, pr.y, pr.z, 20); }
@@ -3161,8 +3173,11 @@
     // Never show opponent HP bars — only show name tag for special targets (or range bots)
     for (const e of enemies) if (e.alive && (gameMode==='range' || (gameMode==='moba' && (e.kind==='boss'||e.kind==='brute')))) list.push({ e, isAlly:false, col:e.kind==='boss'?'#FFD65A':'#F97316', showBar:false });
     if (gameMode==='moba') {
-      if (mobaObjs.tower.alive) list.push({ e:{ name:'OUTER TOWER', x:mobaObjs.tower.x, y:3.1, z:mobaObjs.tower.z, hp:mobaObjs.tower.hp, maxHp:mobaObjs.tower.maxHp }, isAlly:false, col:'#FF4655', showBar:true });
-      if (mobaObjs.enemyCore.alive) list.push({ e:{ name:mobaObjs.tower.alive?'CORE (SHIELDED)':'ENEMY CORE', x:mobaObjs.enemyCore.x, y:2.9, z:mobaObjs.enemyCore.z, hp:mobaObjs.enemyCore.hp, maxHp:mobaObjs.enemyCore.maxHp }, isAlly:false, col:'#FFB703', showBar:true });
+      for (const tk of TOWER_KEYS) {
+        const tw = mobaObjs[tk];
+        if (tw.alive) list.push({ e:{ name:isObjImmune(tk)?`${tw.name} (SHIELD)`:tw.name, x:tw.x, y:3.2, z:tw.z, hp:tw.hp, maxHp:tw.maxHp }, isAlly:false, col:isObjImmune(tk)?'#60A5FA':'#FF4655', showBar:true });
+      }
+      if (mobaObjs.enemyCore.alive) list.push({ e:{ name:isObjImmune('enemyCore')?'CORE (SHIELDED)':'ENEMY CORE', x:mobaObjs.enemyCore.x, y:2.9, z:mobaObjs.enemyCore.z, hp:mobaObjs.enemyCore.hp, maxHp:mobaObjs.enemyCore.maxHp }, isAlly:false, col:'#FFB703', showBar:true });
     }
     if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) {
       const ally = pr.team === mp.myTeam;
@@ -3171,7 +3186,7 @@
     for (const { e, isAlly, col, showBar } of list) {
       const sc = e.scale || 1.0;
       const pt = M4.projectPoint(e.x, e.y+(e.crouch?1.52:2.02*sc), e.z, vpMat, cw, ch);
-      if (!pt || pt.z > 48) continue;
+      if (!pt || pt.z > 75) continue;
       const d = document.createElement('div'); d.className='peer-tag'; d.style.left=`${pt.x}px`; d.style.top=`${pt.y}px`; d.style.color=col||(isAlly?'#00F5D4':'#FF4655');
       if (showBar) {
         const pct = Math.max(0, Math.min(100, (e.hp/(e.maxHp||100))*100));
@@ -3188,9 +3203,12 @@
     const mx=x=>(x+MAP_HALF)*sc, my=z=>(z+MAP_HALF)*sc;
     ctx.clearRect(0,0,S,S); ctx.fillStyle='rgba(18,28,38,0.9)'; ctx.fillRect(0,0,S,S);
     if (gameMode==='moba') {
-      ctx.fillStyle='rgba(0,245,212,0.22)'; ctx.fillRect(mx(-3.5),my(-24),7*sc,48*sc);
-      if (mobaObjs.tower.alive) { ctx.fillStyle='#FF4655'; ctx.fillRect(mx(mobaObjs.tower.x)-5,my(mobaObjs.tower.z)-5,10,10); }
-      if (mobaObjs.enemyCore.alive) { ctx.fillStyle='#FFB703'; ctx.beginPath(); ctx.arc(mx(mobaObjs.enemyCore.x),my(mobaObjs.enemyCore.z),7.5,0,Math.PI*2); ctx.fill(); }
+      ctx.fillStyle='rgba(0,245,212,0.18)'; ctx.fillRect(mx(-5.5),my(-37),11*sc,74*sc);
+      for (const tk of TOWER_KEYS) {
+        const tw = mobaObjs[tk];
+        if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':'#FF4655'; ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
+      }
+      if (mobaObjs.enemyCore.alive) { ctx.fillStyle='#FFB703'; ctx.beginPath(); ctx.arc(mx(mobaObjs.enemyCore.x),my(mobaObjs.enemyCore.z),7,0,Math.PI*2); ctx.fill(); }
       ctx.fillStyle='#00F5D4'; ctx.beginPath(); ctx.arc(mx(mobaObjs.allyCore.x),my(mobaObjs.allyCore.z),6.5,0,Math.PI*2); ctx.fill();
     } else {
       ctx.fillStyle='rgba(255,183,3,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_A.x),my(SITE_A.z),SITE_A.r*sc,0,Math.PI*2); ctx.fill();
@@ -3257,11 +3275,11 @@
     gl.uniform3f(loc.uCamPos, camX, camY, camZ);
     gl.uniform3f(loc.uSunDir, 0.55, 0.78, 0.38);
     gl.uniform3f(loc.uFogColor, 0.62, 0.80, 0.92);
-    gl.uniform1f(loc.uFogDensity, 0.0085);
+    gl.uniform1f(loc.uFogDensity, 0.0050);
 
     // Painted Cloud & Sun Sky Dome!
     gl.depthMask(false);
-    const skyM = M4.create(); M4.translate(skyM, camX, camY - 8, camZ); M4.rotateY(skyM, animTime * 0.008); M4.scale(skyM, 95, 95, 95);
+    const skyM = M4.create(); M4.translate(skyM, camX, camY - 8, camZ); M4.rotateY(skyM, animTime * 0.008); M4.scale(skyM, 130, 130, 130);
     drawMesh(SKY_DOME, skyM, [1,1,1], TEX.sky, 0.92, 0, [1,1,1], 0);
     gl.depthMask(true);
 
@@ -3287,23 +3305,30 @@
     }
 
     if (gameMode==='moba') {
-      const tw = mobaObjs.tower;
-      if (tw.alive) {
-        const baseM=M4.create(); M4.translate(baseM,tw.x,1.6,tw.z); M4.scale(baseM,1.35,3.2,1.35);
-        drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:[0.24,0.20,0.26], TEX.slateWall, 0.15, 0.55, [1,0.25,0.3], 0.4);
-        const capM=M4.create(); M4.translate(capM,tw.x,3.7,tw.z); M4.scale(capM,1.65,0.9,1.65);
-        drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:[0.16,0.12,0.18], null, 0.25, 0.7, [1,0.25,0.3], 0.6);
-        const orbM=M4.create(); M4.translate(orbM,tw.x,4.45+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.52,0.52,0.52);
-        drawMesh(SPHERE, orbM, [1,0.24,0.28], null, 1.0, 0.6, [1,0.8,0.4], 0.9);
+      for (const tk of TOWER_KEYS) {
+        const tw = mobaObjs[tk];
+        if (!tw.alive) continue;
+        const locked = isObjImmune(tk);
+        const baseM=M4.create(); M4.translate(baseM,tw.x,1.7,tw.z); M4.scale(baseM,1.45,3.4,1.45);
+        drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:[0.24,0.20,0.26], TEX.slateWall, 0.15, 0.55, locked?[0.4,0.7,1]:[1,0.25,0.3], 0.4);
+        const capM=M4.create(); M4.translate(capM,tw.x,3.85,tw.z); M4.scale(capM,1.75,0.95,1.75);
+        drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:[0.16,0.12,0.18], null, 0.25, 0.7, locked?[0.4,0.7,1]:[1,0.25,0.3], 0.6);
+        const orbM=M4.create(); M4.translate(orbM,tw.x,4.65+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.56,0.56,0.56);
+        drawMesh(SPHERE, orbM, locked?[0.45,0.72,1.0]:[1,0.24,0.28], null, 1.0, 0.6, [1,0.8,0.4], 0.9);
+        if (locked) {
+          const shM=M4.create(); M4.translate(shM,tw.x,2.6,tw.z); M4.scale(shM,2.1,2.8,2.1);
+          drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.24], null, 0.85, 0.3, [0.6,0.85,1], 0.4);
+        }
       }
       const ec = mobaObjs.enemyCore;
       if (ec.alive) {
-        const cBase=M4.create(); M4.translate(cBase,ec.x,0.6,ec.z); M4.scale(cBase,2.8,1.2,2.8);
+        const coreLocked = isObjImmune('enemyCore');
+        const cBase=M4.create(); M4.translate(cBase,ec.x,0.6,ec.z); M4.scale(cBase,3.0,1.2,3.0);
         drawMesh(CYL_TUBE, cBase, ec.hitFlash>0?[1,1,1]:[0.16,0.14,0.20], TEX.slateWall, 0.12, 0.5, [1,0.4,0.2], 0.4);
-        const crystal=M4.create(); M4.translate(crystal,ec.x,2.6+Math.sin(animTime*3)*0.18,ec.z); M4.rotateY(crystal,animTime*1.2); M4.scale(crystal,1.35,2.2,1.35);
-        drawMesh(UNIT_BOX, crystal, mobaObjs.tower.alive?[0.65,0.35,0.95]:[1,0.28,0.32], null, 0.92, 0.75, [1,0.84,0.25], 0.9);
-        if (mobaObjs.tower.alive) {
-          const shM=M4.create(); M4.translate(shM,ec.x,2.3,ec.z); M4.scale(shM,2.3,2.5,2.3);
+        const crystal=M4.create(); M4.translate(crystal,ec.x,2.7+Math.sin(animTime*3)*0.18,ec.z); M4.rotateY(crystal,animTime*1.2); M4.scale(crystal,1.45,2.4,1.45);
+        drawMesh(UNIT_BOX, crystal, coreLocked?[0.65,0.35,0.95]:[1,0.28,0.32], null, 0.92, 0.75, [1,0.84,0.25], 0.9);
+        if (coreLocked) {
+          const shM=M4.create(); M4.translate(shM,ec.x,2.4,ec.z); M4.scale(shM,2.5,2.7,2.5);
           drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.26], null, 0.85, 0.3, [0.6,0.85,1], 0.4);
         }
       }
