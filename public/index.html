@@ -1387,17 +1387,54 @@
   addBox(0,1.1,19.5,8,2.2,1.2,'slateWall');
   addBox(0,1.1,-20.5,7,2.2,1.2,'slateWall');
 
+  // === Tactical Expansion: 3-Lane Flanks, Jungle Chokes, Defense Pillars & Jump Ledges ===
+  // Mid-to-flank connector choke walls (creates true West / Mid / East lanes)
+  addBox(-12.5,2.4,2.5,1.6,4.8,6.0,'archAccent',[1,1,1],4);
+  addBox( 12.5,2.4,2.5,1.6,4.8,6.0,'archAccent',[1,1,1],4);
+  addBox(-12.5,2.4,-7.5,1.6,4.8,4.2,'sandWall',[1,1,1],4);
+  addBox( 12.5,2.4,-7.5,1.6,4.8,4.2,'sandWall',[1,1,1],4);
+  // Outer Tower peeking pillars (tactical cover vs tower laser & defenders)
+  addBox(-4.6,1.8,-10.5,1.5,3.6,1.5,'slateWall',[1,1,1],2);
+  addBox( 4.6,1.8,-10.5,1.5,3.6,1.5,'slateWall',[1,1,1],2);
+  // Enemy Core flanking sanctuary pillars
+  addBox(-5.6,2.1,-18.0,1.8,4.2,1.8,'archAccent',[1,1,1],3);
+  addBox( 5.6,2.1,-18.0,1.8,4.2,1.8,'archAccent',[1,1,1],3);
+  // Ally base crossfire elbow cover & fountain flanking pillars
+  addBox(-8.5,1.6,18.2,4.2,3.2,1.4,'sandWall',[1,1,1],3);
+  addBox( 8.5,1.6,18.2,4.2,3.2,1.4,'sandWall',[1,1,1],3);
+  addBox(-5.2,1.3,22.2,1.4,2.6,1.4,'slateWall',[1,1,1],2);
+  addBox( 5.2,1.3,22.2,1.4,2.6,1.4,'slateWall',[1,1,1],2);
+  // West & East Jungle ambush cubbies & high-ground jump-up crates
+  addBox(-23.0,2.2,-9.5,4.2,4.4,1.5,'slateWall',[1,1,1],3);
+  addBox( 23.0,2.2,-9.5,4.2,4.4,1.5,'slateWall',[1,1,1],3);
+  addBox(-23.5,2.0,4.5,3.8,4.0,1.5,'sandWall',[1,1,1],3);
+  addBox( 23.5,2.0,4.5,3.8,4.0,1.5,'sandWall',[1,1,1],3);
+  addBox(-15.5,0.65,6.8,1.9,1.3,1.9,'woodCrate');
+  addBox( 15.5,0.65,6.8,1.9,1.3,1.9,'radCrate');
+  addBox(-15.5,0.65,-5.5,1.8,1.3,1.8,'radCrate');
+  addBox( 15.5,0.65,-5.5,1.8,1.3,1.8,'woodCrate');
+  // Mid skirmish off-angle low cover / jump-up steps
+  addBox(-4.8,0.55,10.5,2.0,1.1,1.4,'woodCrate');
+  addBox( 4.8,0.55,10.5,2.0,1.1,1.4,'woodCrate');
+  addBox(-3.6,0.55,13.5,1.5,1.1,1.5,'radCrate');
+  addBox( 3.6,0.55,13.5,1.5,1.1,1.5,'radCrate');
+  // Side-lane arches framing the jungle routes
+  addBox(-18.5,2.6,1.2,1.6,5.2,3.4,'archAccent',[1,1,1],3);
+  addBox( 18.5,2.6,1.2,1.6,5.2,3.4,'archAccent',[1,1,1],3);
+
   const SITE_A = { x:-18, z:-15, r:4.5 }, SITE_B = { x:18, z:-15, r:4.5 };
   const siteMesh = makeBoxMesh(6, 0.04, 6, 1, 1);
   const siteAMat = M4.create(); M4.translate(siteAMat, SITE_A.x, 0.02, SITE_A.z);
   const siteBMat = M4.create(); M4.translate(siteBMat, SITE_B.x, 0.02, SITE_B.z);
 
-  const TREES = [[-11,16],[11,16],[-23,-22],[23,-22],[-11,-24],[11,-24]];
+  const TREES = [[-11,16],[11,16],[-23,-22],[23,-22],[-11,-24],[11,-24],[-24,13],[24,13],[-16,-22],[16,-22]];
   const BANNERS = [
     { x:-7.5, y:4.2, z:1.1, tex:TEX.bannerRed, yaw:0 },
     { x: 7.5, y:4.2, z:1.1, tex:TEX.bannerTeal, yaw:0 },
     { x:-14, y:4.0, z:-15.3, tex:TEX.bannerRed, yaw:0 },
     { x: 14, y:4.0, z:-15.3, tex:TEX.bannerTeal, yaw:0 },
+    { x:-12.5, y:4.1, z:-0.4, tex:TEX.bannerTeal, yaw:0 },
+    { x: 12.5, y:4.1, z:-0.4, tex:TEX.bannerRed, yaw:0 },
   ];
 
   // =========================================================================
@@ -1461,10 +1498,18 @@
       player.maxHp += 18; player.maxShield += 6;
       player.hp = Math.min(player.maxHp, player.hp + 35);
       player.shield = Math.min(player.maxShield, player.shield + 20);
+      // Instantly reload every gun on level up!
+      for (const wid of ['vandal', 'phantom', 'operator', 'ghost']) {
+        if (player.ammo[wid] && WEAPONS[wid]) {
+          player.ammo[wid][0] = WEAPONS[wid].mag;
+          if (player.ammo[wid][1] < WEAPONS[wid].mag) player.ammo[wid][1] = WEAPONS[wid].mag;
+        }
+      }
+      player.reloadTimer = 0;
       SFX.playUltActivate();
       spawnParticles(player.x, player.y + 1.0, player.z, [1, 0.84, 0.24], 20, 6.2, 0.12, 0.65);
       const lb = document.getElementById('levelup-banner');
-      if (lb) { lb.textContent = `LEVEL ${player.level}! +HP · +DMG`; lb.classList.remove('show'); void lb.offsetWidth; lb.classList.add('show'); }
+      if (lb) { lb.textContent = `LEVEL ${player.level}! +HP · +DMG · AMMO FULL`; lb.classList.remove('show'); void lb.offsetWidth; lb.classList.add('show'); }
     }
   }
 
@@ -3113,19 +3158,27 @@
     layer.querySelectorAll('.peer-tag').forEach(el => el.remove());
     if (gameState !== 'play') return;
     const cw = canvas.clientWidth, ch = canvas.clientHeight, list = [];
-    for (const e of enemies) if (e.alive && (e.hp<e.maxHp || gameMode==='range' || (gameMode==='moba' && (e.kind==='boss'||e.kind==='brute'||e.kind==='hero')))) list.push({ e, isAlly:false, col:e.kind==='boss'?'#FFD65A':(e.kind==='brute'?'#F97316':'#FF4655') });
+    // Never show opponent HP bars — only show name tag for special targets (or range bots)
+    for (const e of enemies) if (e.alive && (gameMode==='range' || (gameMode==='moba' && (e.kind==='boss'||e.kind==='brute')))) list.push({ e, isAlly:false, col:e.kind==='boss'?'#FFD65A':'#F97316', showBar:false });
     if (gameMode==='moba') {
-      if (mobaObjs.tower.alive) list.push({ e:{ name:'OUTER TOWER', x:mobaObjs.tower.x, y:3.1, z:mobaObjs.tower.z, hp:mobaObjs.tower.hp, maxHp:mobaObjs.tower.maxHp }, isAlly:false, col:'#FF4655' });
-      if (mobaObjs.enemyCore.alive) list.push({ e:{ name:mobaObjs.tower.alive?'CORE (SHIELDED)':'ENEMY CORE', x:mobaObjs.enemyCore.x, y:2.9, z:mobaObjs.enemyCore.z, hp:mobaObjs.enemyCore.hp, maxHp:mobaObjs.enemyCore.maxHp }, isAlly:false, col:'#FFB703' });
+      if (mobaObjs.tower.alive) list.push({ e:{ name:'OUTER TOWER', x:mobaObjs.tower.x, y:3.1, z:mobaObjs.tower.z, hp:mobaObjs.tower.hp, maxHp:mobaObjs.tower.maxHp }, isAlly:false, col:'#FF4655', showBar:true });
+      if (mobaObjs.enemyCore.alive) list.push({ e:{ name:mobaObjs.tower.alive?'CORE (SHIELDED)':'ENEMY CORE', x:mobaObjs.enemyCore.x, y:2.9, z:mobaObjs.enemyCore.z, hp:mobaObjs.enemyCore.hp, maxHp:mobaObjs.enemyCore.maxHp }, isAlly:false, col:'#FFB703', showBar:true });
     }
-    if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) list.push({ e:pr, isAlly:pr.team===mp.myTeam, col:pr.team===mp.myTeam?'#00F5D4':'#FF4655' });
-    for (const { e, isAlly, col } of list) {
+    if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) {
+      const ally = pr.team === mp.myTeam;
+      list.push({ e:pr, isAlly:ally, col:ally?'#00F5D4':'#FF4655', showBar:ally });
+    }
+    for (const { e, isAlly, col, showBar } of list) {
       const sc = e.scale || 1.0;
       const pt = M4.projectPoint(e.x, e.y+(e.crouch?1.52:2.02*sc), e.z, vpMat, cw, ch);
       if (!pt || pt.z > 48) continue;
       const d = document.createElement('div'); d.className='peer-tag'; d.style.left=`${pt.x}px`; d.style.top=`${pt.y}px`; d.style.color=col||(isAlly?'#00F5D4':'#FF4655');
-      const pct = Math.max(0, Math.min(100, (e.hp/(e.maxHp||100))*100));
-      d.innerHTML = `${e.name}<div class="bar"><i style="width:${pct}%;background:${col||(isAlly?'#00F5D4':'#FF4655')}"></i></div>`;
+      if (showBar) {
+        const pct = Math.max(0, Math.min(100, (e.hp/(e.maxHp||100))*100));
+        d.innerHTML = `${e.name}<div class="bar"><i style="width:${pct}%;background:${col||(isAlly?'#00F5D4':'#FF4655')}"></i></div>`;
+      } else {
+        d.textContent = e.name;
+      }
       layer.appendChild(d);
     }
   }
