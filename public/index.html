@@ -286,11 +286,59 @@
   }
   .ch-swatch.selected { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 10px rgba(255,255,255,0.6); }
 
+  /* MOBA Level / XP / Gold & Buff HUD */
+  #moba-bar {
+    position: fixed; bottom: calc(74px + var(--sab)); left: calc(10px + var(--sal));
+    display: none; align-items: center; gap: 8px; padding: 5px 10px;
+    background: rgba(12, 18, 26, 0.86); border: 1px solid rgba(255, 183, 3, 0.42);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    pointer-events: none; z-index: 12;
+  }
+  .lvl-badge {
+    font-size: 13px; font-weight: 900; color: var(--val-gold); letter-spacing: 0.08em;
+    min-width: 44px; text-shadow: 0 0 8px rgba(255,183,3,0.45);
+  }
+  .xp-wrap { width: 88px; height: 6px; background: rgba(255,255,255,0.14); overflow: hidden; border-radius: 2px; }
+  .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #F59E0B, #FFD65A); transition: width 0.2s ease-out; }
+  .gold-badge { font-size: 11px; font-weight: 900; color: #FDE047; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+  #buff-tag {
+    position: fixed; bottom: calc(106px + var(--sab)); left: calc(10px + var(--sal));
+    display: none; padding: 3px 9px; font-size: 9px; font-weight: 900; letter-spacing: 0.14em;
+    background: rgba(255, 183, 3, 0.92); color: #0F1923; text-transform: uppercase;
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); z-index: 12; pointer-events: none;
+  }
+  #levelup-banner {
+    position: fixed; top: calc(74px + var(--sat)); left: 50%; transform: translateX(-50%) scale(0.85);
+    display: none; padding: 7px 22px; text-align: center; z-index: 22; pointer-events: none;
+    background: linear-gradient(90deg, rgba(15,25,35,0), rgba(255,183,3,0.92) 18%, rgba(255,214,90,0.96) 50%, rgba(255,183,3,0.92) 82%, rgba(15,25,35,0));
+    color: #0F1923; font-size: 14px; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase;
+    box-shadow: 0 0 24px rgba(255,183,3,0.55);
+  }
+  #levelup-banner.show { display: block; animation: lvlPop 1.8s ease-out forwards; }
+  @keyframes lvlPop {
+    0% { opacity: 0; transform: translateX(-50%) translateY(12px) scale(0.85); }
+    18% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.06); }
+    80% { opacity: 1; transform: translateX(-50%) translateY(-4px) scale(1.0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.95); }
+  }
+  #moba-obj-bar {
+    position: fixed; top: calc(52px + var(--sat)); left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px; padding: 4px 12px;
+    background: rgba(12,18,26,0.82); border: 1px solid rgba(255,70,85,0.45);
+    font-size: 9px; font-weight: 900; letter-spacing: 0.12em; color: var(--val-cream);
+    z-index: 12; pointer-events: none;
+  }
+  .obj-hp-wrap { width: 72px; height: 5px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  .obj-hp-fill { height: 100%; width: 100%; background: var(--val-red); transition: width 0.15s linear; }
+  .obj-hp-fill.core { background: linear-gradient(90deg, #FF4655, #FFB703); }
+
   @media (max-width: 640px) {
     .ab-name { display: none; }
     .vital-label { font-size: 7px; }
     #t-fire-left { display: none; }
     #start-screen { background: linear-gradient(180deg, rgba(11,19,28,0.82) 0%, rgba(11,19,28,0.58) 55%, rgba(11,19,28,0.84) 100%); }
+    #moba-bar { bottom: calc(158px + var(--sab)); }
+    #buff-tag { bottom: calc(190px + var(--sab)); }
   }
 </style>
 </head>
@@ -347,7 +395,18 @@
     <div class="score-box enemy" id="score-enemy">0</div>
   </div>
   <div id="room-pill"><span id="room-pill-text">ROOM: ----</span><span style="color:#fff">COPY LINK</span></div>
-  <div id="spike-banner">SPIKE PLANTED</div>
+  <div id="spike-banner">BOSS SPAWNED</div>
+  <div id="moba-obj-bar">
+    <span>TOWER</span><div class="obj-hp-wrap"><div class="obj-hp-fill" id="obj-tower-fill"></div></div>
+    <span>CORE</span><div class="obj-hp-wrap"><div class="obj-hp-fill core" id="obj-core-fill"></div></div>
+  </div>
+  <div id="levelup-banner">LEVEL UP!</div>
+  <div id="moba-bar">
+    <span class="lvl-badge" id="lvl-val">LVL 1</span>
+    <div class="xp-wrap"><div class="xp-fill" id="xp-fill"></div></div>
+    <span class="gold-badge" id="gold-val">0 G</span>
+  </div>
+  <div id="buff-tag">BOSS BUFF +25% DMG</div>
   <div id="top-right-hud">
     <div class="hud-pill-row">
       <button class="hud-mini-btn" id="btn-knife">KNIFE</button>
@@ -362,7 +421,7 @@
     <div id="kill-feed"></div>
   </div>
   <div id="reload-wrap"><div id="reload-bar"></div></div>
-  <div id="interact-prompt">HOLD [F] / TAP — PLANT SPIKE</div>
+  <div id="interact-prompt"></div>
   <div id="kill-banner">
     <div class="kb-skull" id="kb-icon">✦</div>
     <div class="kb-crown-wrap">
@@ -383,10 +442,10 @@
       <div class="vital-block"><div class="vital-label">HP</div><div class="vital-val" id="hp-val">100</div></div>
     </div>
     <div class="ability-strip">
-      <button class="ab-btn ready" id="ab-q"><span class="ab-cd" id="cd-q"></span><span class="ab-cd-num" id="cdn-q"></span><span class="ab-key">Q</span><span class="ab-icon">»</span><span class="ab-name">DASH</span><div class="ab-pips" id="pips-q"></div></button>
-      <button class="ab-btn ready" id="ab-e"><span class="ab-cd" id="cd-e"></span><span class="ab-cd-num" id="cdn-e"></span><span class="ab-key">E</span><span class="ab-icon">◉</span><span class="ab-name">SMOKE</span><div class="ab-pips" id="pips-e"></div></button>
-      <button class="ab-btn ready" id="ab-c"><span class="ab-cd" id="cd-c"></span><span class="ab-cd-num" id="cdn-c"></span><span class="ab-key">C</span><span class="ab-icon">✸</span><span class="ab-name">FLASH</span><div class="ab-pips" id="pips-c"></div></button>
-      <button class="ab-btn" id="ab-x"><span class="ab-key">X</span><span class="ab-icon">⚔</span><span class="ab-name">BLADES</span><div class="ab-pips" id="pips-x"></div></button>
+      <button class="ab-btn ready" id="ab-q"><span class="ab-cd" id="cd-q"></span><span class="ab-cd-num" id="cdn-q"></span><span class="ab-key">Q</span><span class="ab-icon" id="ico-q">»</span><span class="ab-name" id="name-q">DASH</span><div class="ab-pips" id="pips-q"></div></button>
+      <button class="ab-btn ready" id="ab-e"><span class="ab-cd" id="cd-e"></span><span class="ab-cd-num" id="cdn-e"></span><span class="ab-key">E</span><span class="ab-icon" id="ico-e">◉</span><span class="ab-name" id="name-e">CLOUD</span><div class="ab-pips" id="pips-e"></div></button>
+      <button class="ab-btn ready" id="ab-c"><span class="ab-cd" id="cd-c"></span><span class="ab-cd-num" id="cdn-c"></span><span class="ab-key">C</span><span class="ab-icon" id="ico-c">⇑</span><span class="ab-name" id="name-c">UPDRAFT</span><div class="ab-pips" id="pips-c"></div></button>
+      <button class="ab-btn" id="ab-x"><span class="ab-key">X</span><span class="ab-icon" id="ico-x">⚔</span><span class="ab-name" id="name-x">BLADES</span><div class="ab-pips" id="pips-x"></div></button>
     </div>
     <div class="ammo-panel" id="ammo-panel">
       <div><span id="weapon-name">VANDAL</span><div style="display:flex;align-items:baseline;gap:3px;justify-content:flex-end;"><span id="ammo-mag">25</span><span id="ammo-res">/75</span></div></div>
@@ -457,12 +516,13 @@
       <div class="row-flex" style="margin-bottom:8px;">
         <input class="text-in" id="player-name" maxlength="14" placeholder="Your callsign (e.g. ACE)" />
       </div>
-      <div class="row-flex" id="agent-picker" style="margin-bottom:8px;">
+      <div class="row-flex" id="agent-picker" style="margin-bottom:4px;">
         <button class="agent-chip selected" data-agent="kestrel"><span class="swatch" style="background:#00F5D4"></span>KESTREL</button>
         <button class="agent-chip" data-agent="viperex"><span class="swatch" style="background:#2EC4B6"></span>VIPEREX</button>
         <button class="agent-chip" data-agent="pyrox"><span class="swatch" style="background:#FF9F1C"></span>PYROX</button>
         <button class="agent-chip" data-agent="sentinel"><span class="swatch" style="background:#4EA8DE"></span>SENTINEL</button>
       </div>
+      <div id="agent-kit-preview" style="font-size:9px;color:rgba(236,232,225,0.78);margin-bottom:8px;letter-spacing:0.06em;">Q: DASH · E: CLOUD · C: UPDRAFT · X: BLADES</div>
       <div class="mp-label">WEAPON SKIN (ALL 9 HAVE REAL 1K–5K KILL SOUNDS)</div>
       <div class="row-flex" id="skin-picker">
         <button class="skin-chip" data-skin="default"><span class="swatch" style="background:#64748B"></span>STANDARD</button>
@@ -486,9 +546,9 @@
       <div id="mp-status"></div>
     </div>
     <div class="row-flex" style="margin-bottom:10px;">
-      <button class="mode-btn selected" data-mode="skirmish">SKIRMISH</button>
+      <button class="mode-btn selected" data-mode="moba">MOBA ARENA</button>
+      <button class="mode-btn" data-mode="skirmish">SKIRMISH</button>
       <button class="mode-btn" data-mode="range">THE RANGE</button>
-      <button class="mode-btn" data-mode="spike">SPIKE OPS</button>
     </div>
     <div class="play-row"><button class="btn-primary" id="play-btn">PLAY SOLO</button></div>
   </div>
@@ -496,10 +556,8 @@
   <div class="controls-bar">
     <span><span class="key-cap">WASD / JOY</span>Move</span>
     <span><span class="key-cap">DRAG / MOUSE</span>Aim</span>
-    <span><span class="key-cap">Q</span>Dash</span>
-    <span><span class="key-cap">E</span>Smoke</span>
-    <span><span class="key-cap">C</span>Flash</span>
-    <span><span class="key-cap">X</span>Blade Storm</span>
+    <span><span class="key-cap">Q / E / C / X</span>Agent Kit</span>
+    <span><span class="key-cap">SCROLL</span>Knife</span>
     <span><span class="key-cap">I</span>Inspect</span>
     <span><span class="key-cap">B</span>Weapons</span>
   </div>
@@ -527,10 +585,46 @@
   // 1. AGENT DEFINITIONS
   // =========================================================================
   const AGENTS = {
-    kestrel:  { name:'KESTREL',  vest:[0.18,0.28,0.38], sleeve:[0.72,0.84,0.92], accent:[0.00,0.96,0.83], hood:[0.90,0.94,0.98], skin:[0.92,0.78,0.68], glove:[0.14,0.18,0.24], style:'hood' },
-    viperex:  { name:'VIPEREX',  vest:[0.10,0.30,0.22], sleeve:[0.14,0.38,0.26], accent:[0.18,0.95,0.48], hood:[0.14,0.20,0.22], skin:[0.86,0.74,0.66], glove:[0.09,0.18,0.15], style:'mask' },
-    pyrox:    { name:'PYROX',    vest:[0.38,0.18,0.12], sleeve:[0.82,0.34,0.16], accent:[1.00,0.68,0.12], hood:[0.98,0.48,0.18], skin:[0.58,0.39,0.28], glove:[0.18,0.12,0.10], style:'crest' },
-    sentinel: { name:'SENTINEL', vest:[0.16,0.24,0.42], sleeve:[0.22,0.34,0.56], accent:[0.38,0.74,1.00], hood:[0.92,0.94,0.98], skin:[0.88,0.76,0.66], glove:[0.12,0.16,0.26], style:'visor' },
+    kestrel:  {
+      name:'KESTREL', role:'DUELIST',
+      vest:[0.18,0.28,0.38], sleeve:[0.72,0.84,0.92], accent:[0.00,0.96,0.83], hood:[0.90,0.94,0.98], skin:[0.92,0.78,0.68], glove:[0.14,0.18,0.24], style:'hood',
+      abilities:{
+        q:{ name:'DASH',    icon:'»', max:2, cd:7.5, id:'dash' },
+        e:{ name:'CLOUD',   icon:'◉', max:2, cd:9.0, id:'smoke' },
+        c:{ name:'UPDRAFT', icon:'⇑', max:2, cd:8.0, id:'updraft' },
+        x:{ name:'BLADES',  icon:'⚔', id:'blades' }
+      }
+    },
+    viperex:  {
+      name:'VIPEREX', role:'CONTROLLER',
+      vest:[0.10,0.30,0.22], sleeve:[0.14,0.38,0.26], accent:[0.18,0.95,0.48], hood:[0.14,0.20,0.22], skin:[0.86,0.74,0.66], glove:[0.09,0.18,0.15], style:'mask',
+      abilities:{
+        q:{ name:'VENOM',   icon:'☣', max:2, cd:8.5, id:'venom' },
+        e:{ name:'TOXIN',   icon:'◉', max:2, cd:9.5, id:'toxin' },
+        c:{ name:'SIPHON',  icon:'✚', max:1, cd:11.0, id:'siphon' },
+        x:{ name:'PLAGUE',  icon:'☠', id:'plague' }
+      }
+    },
+    pyrox:    {
+      name:'PYROX', role:'STRIKER',
+      vest:[0.38,0.18,0.12], sleeve:[0.82,0.34,0.16], accent:[1.00,0.68,0.12], hood:[0.98,0.48,0.18], skin:[0.58,0.39,0.28], glove:[0.18,0.12,0.10], style:'crest',
+      abilities:{
+        q:{ name:'FIREBALL',icon:'☄', max:2, cd:7.0, id:'fireball' },
+        e:{ name:'FLASH',   icon:'✸', max:2, cd:9.5, id:'flash' },
+        c:{ name:'SURGE',   icon:'⚡', max:1, cd:10.5, id:'surge' },
+        x:{ name:'METEOR',  icon:'★', id:'meteor' }
+      }
+    },
+    sentinel: {
+      name:'SENTINEL', role:'SUPPORT',
+      vest:[0.16,0.24,0.42], sleeve:[0.22,0.34,0.56], accent:[0.38,0.74,1.00], hood:[0.92,0.94,0.98], skin:[0.88,0.76,0.66], glove:[0.12,0.16,0.26], style:'visor',
+      abilities:{
+        q:{ name:'ZAP',     icon:'⚡', max:2, cd:6.5, id:'zap' },
+        e:{ name:'SHIELD',  icon:'◈', max:1, cd:10.0, id:'dome' },
+        c:{ name:'HEAL',    icon:'✚', max:1, cd:11.0, id:'heal' },
+        x:{ name:'OVERLOCK',icon:'✦', id:'overlock' }
+      }
+    },
   };
   let selectedAgent = 'kestrel';
 
@@ -1321,13 +1415,15 @@
   // =========================================================================
   // 9. STATE & MULTIPLAYER
   // =========================================================================
-  let gameState = 'menu', gameMode = 'skirmish', forceTouch = null, buyOpen = false;
-  let matchTimer = 120, scoreAlly = 0, scoreEnemy = 0, totalKills = 0, totalHS = 0, totalDeaths = 0, streakCount = 0, streakTimer = 0;
+  let gameState = 'menu', gameMode = 'moba', forceTouch = null, buyOpen = false;
+  let matchTimer = 300, scoreAlly = 0, scoreEnemy = 0, totalKills = 0, totalHS = 0, totalDeaths = 0, streakCount = 0, streakTimer = 0;
   let mpBotsOn = true;
   const mp = { ws:null, connected:false, roomCode:null, myId:null, myTeam:'ally', peers:new Map(), sendAcc:0 };
 
+  const XP_TABLE = [100, 150, 220, 300, 400, 520, 660, 820, 1000, 9999];
   const player = {
-    x:0, y:0, z:22.5, vx:0, vy:0, vz:0, yaw:0, pitch:0, radius:0.44, onGround:true, crouch:false, hp:100, shield:50,
+    x:0, y:0, z:22.5, vx:0, vy:0, vz:0, yaw:0, pitch:0, radius:0.44, onGround:true, crouch:false, hp:100, maxHp:100, shield:50, maxShield:50,
+    level:1, xp:0, xpNeed:100, gold:0, bossBuffT:0, surgeT:0, overlockT:0,
     weaponId:'vandal', ammo:{ vandal:[25,75], phantom:[30,90], operator:[5,15], ghost:[15,60], knife:[0,0], blades:[5,0] },
     fireCD:0, reloadTimer:0, equipAnim:0, inspectAnim:0, strafeTilt:0,
     sprayIdx:0, sprayDecay:0, recoilKick:0, recoilPitchOff:0, bobT:0, ads:false,
@@ -1337,9 +1433,40 @@
     flashBlind:0, flashTimer:0, dmgFlash:0, muzzleFlash:0, knifeSwing:0, knifeHeavy:false, knifeCombo:0, knifeTrail:0,
     alive:true, respawnTimer:0, respawnMax:2.2, deathAnimT:0, lastKiller:{name:'ENEMY',weapon:'VANDAL',isHS:false}
   };
-  const enemies=[], smokes=[], projectiles=[], tracers=[], particles=[], shells=[];
+  const enemies=[], smokes=[], hazards=[], projectiles=[], tracers=[], particles=[], shells=[];
+  let mobaObjs = {
+    tower: { x:0, y:0, z:-10.5, hp:420, maxHp:420, alive:true, shootCD:1.2, hitFlash:0 },
+    enemyCore: { x:0, y:0, z:-23.5, hp:700, maxHp:700, alive:true, hitFlash:0 },
+    allyCore: { x:0, y:0, z:24.2, hp:700, maxHp:700, alive:true }
+  };
+  let bossTimer = 18;
   let spikeState = { planted:false, site:null, x:0, y:0.1, z:0, timer:40, plantProg:0 };
   const BOT_NAMES = ['REX','NOVA','VIPER','CYPH','RAZE','SOVA','OMEN','SAGE','REYNA','JADE'];
+
+  function dmgMult() {
+    let m = 1 + (player.level - 1) * 0.08;
+    if (player.bossBuffT > 0) m *= 1.25;
+    if (player.overlockT > 0) m *= 1.6;
+    return m;
+  }
+  function cdMult() { return 1 + (player.level - 1) * 0.05; }
+  function gainXP(xp, gold = 0, label = '') {
+    if (gameMode !== 'moba') return;
+    player.xp += xp; player.gold += gold;
+    if (label) toast(`${label} +${xp} XP · +${gold} G`);
+    while (player.level < 10 && player.xp >= player.xpNeed) {
+      player.xp -= player.xpNeed;
+      player.level++;
+      player.xpNeed = XP_TABLE[Math.min(player.level - 1, XP_TABLE.length - 1)];
+      player.maxHp += 18; player.maxShield += 6;
+      player.hp = Math.min(player.maxHp, player.hp + 35);
+      player.shield = Math.min(player.maxShield, player.shield + 20);
+      SFX.playUltActivate();
+      spawnParticles(player.x, player.y + 1.0, player.z, [1, 0.84, 0.24], 20, 6.2, 0.12, 0.65);
+      const lb = document.getElementById('levelup-banner');
+      if (lb) { lb.textContent = `LEVEL ${player.level}! +HP · +DMG`; lb.classList.remove('show'); void lb.offsetWidth; lb.classList.add('show'); }
+    }
+  }
 
   function triggerPlayerDeath(killerName, weaponName, isHS, respawnSec = 2.2) {
     player.hp = 0; player.alive = false; player.deathAnimT = 0;
@@ -1479,29 +1606,57 @@
   // 11. BOTS & VFX
   // =========================================================================
   const AGENT_KEYS = ['kestrel','viperex','pyrox','sentinel'];
-  function spawnEnemy(idx, posOverride=null) {
+  function spawnEnemy(idx, posOverride=null, kind='hero') {
     const spots=[{x:0,z:-14},{x:-16,z:-12},{x:16,z:-12},{x:-11,z:-20},{x:11,z:-20},{x:0,z:-22},{x:-19,z:2},{x:19,z:2}];
     const sp=posOverride||spots[(idx+Math.floor(Math.random()*3))%spots.length];
+    const isCreep = kind==='creep', isBrute = kind==='brute', isBoss = kind==='boss';
+    const maxHp = isBoss ? 550 : (isBrute ? 240 : (isCreep ? 75 : (gameMode==='moba'?135:100)));
+    const scale = isBoss ? 1.78 : (isBrute ? 1.38 : (isCreep ? 0.78 : 1.0));
+    const name = isBoss ? 'MID-BOSS' : (isBrute ? 'SIEGE BRUTE' : (isCreep ? 'CREEP' : BOT_NAMES[idx%BOT_NAMES.length]));
+    const xpVal = isBoss ? 240 : (isBrute ? 95 : (isCreep ? 35 : 120));
+    const goldVal = isBoss ? 200 : (isBrute ? 75 : (isCreep ? 25 : 100));
     return {
-      id:idx, name:BOT_NAMES[idx%BOT_NAMES.length], agent:AGENT_KEYS[idx%AGENT_KEYS.length],
+      id:idx, name, kind, scale, xpVal, goldVal, agent: isBoss?'pyrox':(isBrute?'sentinel':(isCreep?'kestrel':AGENT_KEYS[idx%AGENT_KEYS.length])),
       x:sp.x+(posOverride?0:(Math.random()-0.5)*3), y:0, z:sp.z+(posOverride?0:(Math.random()-0.5)*2),
-      yaw:0, hp:100, maxHp:100, alive:true, respawnT:0, deathT:0,
-      strafeDir:Math.random()>0.5?1:-1, strafeT:1+Math.random()*1.4, shootCD:0.7+Math.random()*0.6,
-      reactT:0.34, blindT:0, hitFlash:0, shotAnim:0, walkT:Math.random()*6, speed:0, inLOS:false,
+      yaw:0, hp:maxHp, maxHp, alive:true, respawnT:0, deathT:0,
+      strafeDir:Math.random()>0.5?1:-1, strafeT:1+Math.random()*1.4, shootCD: isBoss?0.55:(isBrute?0.85:0.75+Math.random()*0.6),
+      reactT:0.34, blindT:0, slowT:0, hitFlash:0, shotAnim:0, walkT:Math.random()*6, speed:0, inLOS:false,
       homeX:sp.x, homeZ:sp.z, crouch:false
     };
   }
+  function getAgentKit() { return (AGENTS[selectedAgent] || AGENTS.kestrel).abilities; }
   function resetEntities() {
-    enemies.length=0; smokes.length=0; projectiles.length=0; tracers.length=0; particles.length=0; shells.length=0;
+    enemies.length=0; smokes.length=0; hazards.length=0; projectiles.length=0; tracers.length=0; particles.length=0; shells.length=0;
     spikeState={planted:false,site:null,x:0,y:0.1,z:0,timer:42,plantProg:0};
-    if (gameMode==='range') { [-10,-5,0,5,10].forEach((rx,i)=>enemies.push(spawnEnemy(i,{x:rx,z:-12-(i%2)*3}))); player.x=0;player.y=0;player.z=8;player.yaw=0;player.pitch=0; }
+    mobaObjs = {
+      tower: { x:0, y:0, z:-10.5, hp:420, maxHp:420, alive:true, shootCD:1.2, hitFlash:0 },
+      enemyCore: { x:0, y:0, z:-23.5, hp:700, maxHp:700, alive:true, hitFlash:0 },
+      allyCore: { x:0, y:0, z:24.2, hp:700, maxHp:700, alive:true }
+    };
+    bossTimer = 14;
+    if (gameMode==='range') { [-10,-5,0,5,10].forEach((rx,i)=>enemies.push(spawnEnemy(i,{x:rx,z:-12-(i%2)*3},'hero'))); player.x=0;player.y=0;player.z=8;player.yaw=0;player.pitch=0; }
+    else if (gameMode==='moba') {
+      enemies.push(spawnEnemy(0,{x:-4.5,z:2},'creep'));
+      enemies.push(spawnEnemy(1,{x:0,z:0},'creep'));
+      enemies.push(spawnEnemy(2,{x:4.5,z:2},'creep'));
+      enemies.push(spawnEnemy(3,{x:0,z:-4.5},'brute'));
+      enemies.push(spawnEnemy(4,{x:-11,z:-14},'hero'));
+      enemies.push(spawnEnemy(5,{x:11,z:-14},'hero'));
+      player.x=0;player.y=0;player.z=20.5;player.yaw=0;player.pitch=0;
+    }
     else if (gameMode==='mp') { if(mpBotsOn) for(let i=0;i<3;i++) enemies.push(spawnEnemy(i)); const sz=mp.myTeam==='ally'?22.5:-22.5; player.x=(Math.random()-0.5)*6; player.y=0; player.z=sz; player.yaw=mp.myTeam==='ally'?0:Math.PI; player.pitch=0; }
     else { for(let i=0;i<5;i++) enemies.push(spawnEnemy(i)); player.x=0;player.y=0;player.z=22.5;player.yaw=0;player.pitch=0; }
-    player.hp=100;player.shield=50;player.alive=true;player.vx=player.vy=player.vz=0;
-    player.dashCharges=2;player.smokeCharges=2;player.flashCharges=2;player.ultPoints=3;player.ultActive=false;
+    const kit = getAgentKit();
+    player.level=1; player.xp=0; player.xpNeed=XP_TABLE[0]; player.gold=0;
+    player.maxHp=100; player.maxShield=50; player.hp=100; player.shield=50;
+    player.bossBuffT=0; player.surgeT=0; player.overlockT=0;
+    player.alive=true; player.vx=player.vy=player.vz=0;
+    player.dashCharges=kit.q.max; player.smokeCharges=kit.e.max; player.flashCharges=kit.c.max;
+    player.dashRecharge=0; player.smokeRecharge=0; player.flashRecharge=0;
+    player.ultPoints=3; player.ultActive=false;
     player.weaponId=player.weaponId==='blades'?'vandal':player.weaponId;
     player.ammo={vandal:[25,75],phantom:[30,90],operator:[5,15],ghost:[15,60],knife:[0,0],blades:[5,0]};
-    player.reloadTimer=0;player.fireCD=0;player.flashBlind=0;player.dmgFlash=0;player.equipAnim=1.0;player.inspectAnim=0;
+    player.reloadTimer=0; player.fireCD=0; player.flashBlind=0; player.dmgFlash=0; player.equipAnim=1.0; player.inspectAnim=0;
   }
   function spawnParticles(x,y,z,color,count,speed=4,size=0.08,life=0.45) {
     for(let i=0;i<count;i++) particles.push({ x,y,z, vx:(Math.random()-0.5)*speed, vy:Math.random()*speed*0.75+0.5, vz:(Math.random()-0.5)*speed, color, size:size*(0.7+Math.random()*0.6), life:life*(0.6+Math.random()*0.6), maxLife:life });
@@ -1550,7 +1705,8 @@
     const isHeavy = !!(w.melee && heavyKnife);
     if (!w.melee && magArr[0]<=0) { if(w.isUlt) deactivateUlt(); else startReload(); return; }
     if (!w.melee) magArr[0]--;
-    player.fireCD = isHeavy ? (w.rofHeavy || 0.62) : w.rof;
+    const rofBase = isHeavy ? (w.rofHeavy || 0.62) : w.rof;
+    player.fireCD = rofBase * ((player.surgeT > 0 || player.overlockT > 0) ? 0.72 : 1.0);
     player.recoilKick = Math.min(1, player.recoilKick + (isHeavy ? 0.85 : 0.62));
     player.inspectAnim = 0;
     player.muzzleFlash = w.melee ? 0 : 0.065;
@@ -1574,7 +1730,7 @@
     const rdx=dir.x+(Math.random()-0.5)*spread*2, rdy=dir.y+(Math.random()-0.5)*spread*2, rdz=dir.z+(Math.random()-0.5)*spread*2;
     const rl=Math.hypot(rdx,rdy,rdz), ndx=rdx/rl, ndy=rdy/rl, ndz=rdz/rl;
     const maxR = w.melee ? (isHeavy ? 3.1 : 2.65) : 95;
-    let hitDist=rayWorld(eye.x,eye.y,eye.z,ndx,ndy,ndz,maxR), hitBot=null, hitPeer=null, hitZone='body';
+    let hitDist=rayWorld(eye.x,eye.y,eye.z,ndx,ndy,ndz,maxR), hitBot=null, hitPeer=null, hitObj=null, hitZone='body';
 
     // Skin-matched knife slash particle burst in front of camera!
     if (w.melee) {
@@ -1585,23 +1741,36 @@
 
     for (const e of enemies) {
       if(!e.alive) continue;
-      const th=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.23,e.y+1.36,e.z-0.23,e.x+0.23,e.y+1.82,e.z+0.23);
-      if(th!==null&&th<hitDist){hitDist=th;hitBot=e;hitPeer=null;hitZone='head';continue;}
-      const tb=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.36,e.y+0.55,e.z-0.30,e.x+0.36,e.y+1.36,e.z+0.30);
-      if(tb!==null&&tb<hitDist){hitDist=tb;hitBot=e;hitPeer=null;hitZone='body';continue;}
-      const tl=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.30,e.y,e.z-0.26,e.x+0.30,e.y+0.55,e.z+0.26);
-      if(tl!==null&&tl<hitDist){hitDist=tl;hitBot=e;hitPeer=null;hitZone='leg';}
+      const sc = e.scale || 1.0;
+      const th=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.25*sc,e.y+1.36*sc,e.z-0.25*sc,e.x+0.25*sc,e.y+1.84*sc,e.z+0.25*sc);
+      if(th!==null&&th<hitDist){hitDist=th;hitBot=e;hitPeer=null;hitObj=null;hitZone='head';continue;}
+      const tb=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.38*sc,e.y+0.55*sc,e.z-0.32*sc,e.x+0.38*sc,e.y+1.36*sc,e.z+0.32*sc);
+      if(tb!==null&&tb<hitDist){hitDist=tb;hitBot=e;hitPeer=null;hitObj=null;hitZone='body';continue;}
+      const tl=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.32*sc,e.y,e.z-0.28*sc,e.x+0.32*sc,e.y+0.55*sc,e.z+0.28*sc);
+      if(tl!==null&&tl<hitDist){hitDist=tl;hitBot=e;hitPeer=null;hitObj=null;hitZone='leg';}
+    }
+    if (gameMode==='moba') {
+      const tw=mobaObjs.tower;
+      if(tw.alive){
+        const tt=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,tw.x-1.0,0,tw.z-1.0,tw.x+1.0,4.6,tw.z+1.0);
+        if(tt!==null&&tt<hitDist){hitDist=tt;hitObj='tower';hitBot=null;hitPeer=null;hitZone='body';}
+      }
+      const ec=mobaObjs.enemyCore;
+      if(ec.alive){
+        const tc=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,ec.x-1.5,0,ec.z-1.5,ec.x+1.5,4.2,ec.z+1.5);
+        if(tc!==null&&tc<hitDist){hitDist=tc;hitObj='enemyCore';hitBot=null;hitPeer=null;hitZone='body';}
+      }
     }
     if (gameMode==='mp') {
       for (const pr of mp.peers.values()) {
         if(!pr.alive||pr.team===mp.myTeam) continue;
         const hT=pr.crouch?1.32:1.82, hH=pr.crouch?0.92:1.36;
         const th=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.25,pr.y+hH,pr.z-0.25,pr.x+0.25,pr.y+hT,pr.z+0.25);
-        if(th!==null&&th<hitDist){hitDist=th;hitPeer=pr;hitBot=null;hitZone='head';continue;}
+        if(th!==null&&th<hitDist){hitDist=th;hitPeer=pr;hitBot=null;hitObj=null;hitZone='head';continue;}
         const tb=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.38,pr.y+0.52,pr.z-0.34,pr.x+0.38,pr.y+hH,pr.z+0.34);
-        if(tb!==null&&tb<hitDist){hitDist=tb;hitPeer=pr;hitBot=null;hitZone='body';continue;}
+        if(tb!==null&&tb<hitDist){hitDist=tb;hitPeer=pr;hitBot=null;hitObj=null;hitZone='body';continue;}
         const tl=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.32,pr.y,pr.z-0.28,pr.x+0.32,pr.y+0.52,pr.z+0.28);
-        if(tl!==null&&tl<hitDist){hitDist=tl;hitPeer=pr;hitBot=null;hitZone='leg';}
+        if(tl!==null&&tl<hitDist){hitDist=tl;hitPeer=pr;hitBot=null;hitObj=null;hitZone='leg';}
       }
     }
 
@@ -1612,23 +1781,43 @@
       tracers.push({x0:tx0,y0:ty0,z0:tz0,x1:hx,y1:hy,z1:hz,life:w.isUlt?0.18:0.08,color:tcol});
       if(gameMode==='mp') mpSend({type:'shot',x0:tx0,y0:ty0,z0:tz0,x1:hx,y1:hy,z1:hz,weapon:w.id,color:tcol});
     }
-    if (hitBot || hitPeer) {
+    if (hitObj) {
+      const obj = mobaObjs[hitObj];
+      const baseDmg = Math.round((isHeavy ? w.dmgHeavyBody : w.dmgBody) * dmgMult());
+      const dmg = (hitObj==='enemyCore' && mobaObjs.tower.alive) ? Math.max(8, Math.round(baseDmg * 0.25)) : baseDmg;
+      obj.hp -= dmg; obj.hitFlash = 0.14;
+      SFX.playHit(false); triggerHitmarker(false); showDmgPopup(hx,hy+0.2,hz,dmg,false);
+      spawnParticles(hx,hy,hz,[1,0.55,0.2],7,4.5,0.08,0.32);
+      if (obj.hp <= 0 && obj.alive) {
+        obj.alive = false; obj.hp = 0;
+        spawnParticles(obj.x, 2.2, obj.z, [1,0.45,0.18], 28, 9.0, 0.18, 0.85);
+        SFX.playUltActivate();
+        if (hitObj==='tower') { gainXP(200, 180, 'TOWER DOWN!'); addKillFeed('YOU','OUTER TOWER',w.name,false,false); }
+        else { scoreAlly += 10; addKillFeed('YOU','ENEMY CORE',w.name,true,false); endMatch(true); }
+      }
+    } else if (hitBot || hitPeer) {
       const isHS = hitZone === 'head';
-      const dmg = isHeavy
+      const rawDmg = isHeavy
         ? (isHS ? w.dmgHeavyHead : w.dmgHeavyBody)
         : (isHS ? w.dmgHead : (hitZone === 'leg' ? w.dmgLeg : w.dmgBody));
+      const dmg = Math.round(rawDmg * dmgMult());
       SFX.playHit(isHS || isHeavy); triggerHitmarker(isHS || isHeavy); showDmgPopup(hx,hy+0.15,hz,dmg,isHS||isHeavy);
       spawnParticles(hx,hy,hz,isHS?[1,0.25,0.3]:[1,0.75,0.2],isHS?12:6,4.8,0.07,0.35);
       if (hitPeer) { hitPeer.hitFlash=0.14; mpSend({type:'hit',targetId:hitPeer.id,dmg,isHS,weapon:w.name}); }
       else {
         hitBot.hp-=dmg; hitBot.hitFlash=0.14; hitBot.reactT=0;
         if (hitBot.hp<=0) {
-          hitBot.alive=false; hitBot.deathT=0.01; hitBot.respawnT=gameMode==='range'?2.0:3.2;
+          hitBot.alive=false; hitBot.deathT=0.01;
+          hitBot.respawnT = gameMode==='range' ? 2.0 : (hitBot.kind==='boss' ? 999 : (hitBot.kind==='brute' ? 10 : (hitBot.kind==='creep' ? 4.5 : 5.5)));
           totalKills++; if(isHS) totalHS++; scoreAlly++; streakCount++; streakTimer=4.2;
           if(player.ultPoints<player.ultMax&&!player.ultActive) player.ultPoints++;
           if(w.isUlt) player.ammo.blades[0]=5;
+          if(gameMode==='moba') {
+            gainXP(hitBot.xpVal||60, hitBot.goldVal||40, hitBot.kind==='boss'?'BOSS SLAIN!':'');
+            if(hitBot.kind==='boss') { player.bossBuffT=15.0; player.hp=Math.min(player.maxHp,player.hp+50); bossTimer=28; toast('BOSS BUFF: +25% DMG (15s)'); }
+          }
           SFX.playKill(streakCount, isHS); showKillBanner(streakCount,isHS); addKillFeed('YOU',hitBot.name,isHeavy?'HEAVY KNIFE':w.name,isHS,false);
-          spawnParticles(hitBot.x,hitBot.y+1.1,hitBot.z,[1,0.28,0.35],16,6.2,0.11,0.6);
+          spawnParticles(hitBot.x,hitBot.y+1.1,hitBot.z,hitBot.kind==='boss'?[1,0.8,0.2]:[1,0.28,0.35],hitBot.kind==='boss'?26:16,6.8,0.12,0.65);
           if(gameMode==='skirmish'&&scoreAlly>=15) endMatch(true);
         }
       }
@@ -1651,30 +1840,148 @@
   }
   function startInspect() { if(player.reloadTimer<=0 && !player.ads) player.inspectAnim = 1.0; }
   function deactivateUlt() { player.ultActive=false; player.weaponId=player.prevWep||'vandal'; player.equipAnim=1.0; updateHUD(); }
-  function useDash() {
-    if(!player.alive||player.dashCharges<=0||player.dashActive>0) return;
-    player.dashCharges--; player.dashActive=0.20;
+  function dealAbilityDamage(e, rawDmg, label) {
+    if (!e || !e.alive) return;
+    const dmg = Math.round(rawDmg * dmgMult());
+    e.hp -= dmg; e.hitFlash = 0.16; e.reactT = 0;
+    showDmgPopup(e.x, e.y + 1.5 * (e.scale || 1), e.z, dmg, dmg >= 70);
+    if (e.hp <= 0) {
+      e.alive = false; e.deathT = 0.01;
+      e.respawnT = gameMode==='range' ? 2.0 : (e.kind==='boss' ? 999 : (e.kind==='brute' ? 10 : (e.kind==='creep' ? 4.5 : 5.5)));
+      totalKills++; scoreAlly++; streakCount++; streakTimer = 4.2;
+      if (player.ultPoints < player.ultMax && !player.ultActive) player.ultPoints++;
+      if (gameMode==='moba') {
+        gainXP(e.xpVal||60, e.goldVal||40, e.kind==='boss'?'BOSS SLAIN!':'');
+        if (e.kind==='boss') { player.bossBuffT=15.0; player.hp=Math.min(player.maxHp,player.hp+50); bossTimer=28; toast('BOSS BUFF: +25% DMG (15s)'); }
+      }
+      SFX.playKill(streakCount, false); showKillBanner(streakCount, false); addKillFeed('YOU', e.name, label, false, false);
+      spawnParticles(e.x, e.y + 1.1, e.z, [1, 0.55, 0.2], 18, 6.2, 0.11, 0.55);
+      if (gameMode==='skirmish' && scoreAlly >= 15) endMatch(true);
+    }
+  }
+  function triggerDash() {
+    player.dashActive = 0.20;
     let dx=moveInput.x,dz=moveInput.y; if(Math.hypot(dx,dz)<0.2){dx=0;dz=1;}
     const l=Math.hypot(dx,dz); dx/=l; dz/=l;
     const s=Math.sin(player.yaw), c=Math.cos(player.yaw);
     player.dashDirX=-s*dz+c*dx; player.dashDirZ=-c*dz-s*dx; SFX.playDash();
     document.getElementById('dash-lines').style.opacity='1'; setTimeout(()=>document.getElementById('dash-lines').style.opacity='0',220);
   }
-  function useSmoke() {
-    if(!player.alive||player.smokeCharges<=0) return;
-    player.smokeCharges--; const eye=getEyePos(), d=getLookDir();
-    projectiles.push({type:'smoke',x:eye.x+d.x*0.8,y:eye.y+d.y*0.4,z:eye.z+d.z*0.8,vx:d.x*26,vy:d.y*20+2.4,vz:d.z*26,life:0.42}); SFX.playDash();
+  function castAbility(slot) {
+    if (!player.alive) return;
+    const kit = getAgentKit();
+    const ab = kit[slot];
+    if (!ab) return;
+    if (slot === 'x') {
+      if (player.ultActive && ab.id === 'blades') { deactivateUlt(); return; }
+      if (player.ultPoints < player.ultMax) return;
+      player.ultPoints = 0;
+    } else {
+      const chKey = slot==='q'?'dashCharges':(slot==='e'?'smokeCharges':'flashCharges');
+      if (player[chKey] <= 0) return;
+      player[chKey]--;
+    }
+    const eye = getEyePos(), d = getLookDir();
+    switch (ab.id) {
+      case 'dash':
+        triggerDash();
+        break;
+      case 'updraft':
+        player.vy = 11.4; player.onGround = false; SFX.playDash();
+        spawnParticles(player.x, player.y + 0.2, player.z, [0,0.96,0.83], 14, 4.5, 0.09, 0.4);
+        break;
+      case 'smoke':
+      case 'toxin':
+        projectiles.push({ type:'smoke', toxic:ab.id==='toxin', x:eye.x+d.x*0.8, y:eye.y+d.y*0.4, z:eye.z+d.z*0.8, vx:d.x*26, vy:d.y*20+2.4, vz:d.z*26, life:0.42 });
+        SFX.playDash();
+        break;
+      case 'flash':
+        projectiles.push({ type:'flash', x:eye.x+d.x*0.8, y:eye.y+d.y*0.4, z:eye.z+d.z*0.8, vx:d.x*22, vy:d.y*16+3.2, vz:d.z*22, life:0.55 });
+        SFX.playShot('knife');
+        break;
+      case 'blades':
+        player.ultActive=true; player.prevWep=player.weaponId; player.weaponId='blades';
+        player.ammo.blades=[5,0]; player.reloadTimer=0; player.equipAnim=1.0; SFX.playUltActivate(); updateHUD();
+        break;
+      case 'venom':
+        projectiles.push({ type:'venom', x:eye.x+d.x*0.8, y:eye.y+d.y*0.4, z:eye.z+d.z*0.8, vx:d.x*24, vy:d.y*14+3.0, vz:d.z*24, life:0.48 });
+        SFX.playSmokePop();
+        break;
+      case 'siphon': {
+        player.hp = Math.min(player.maxHp, player.hp + 35);
+        player.shield = Math.min(player.maxShield, player.shield + 15);
+        SFX.playUltActivate();
+        spawnParticles(player.x, player.y + 1.0, player.z, [0.18,0.95,0.48], 18, 5.0, 0.10, 0.5);
+        for (const e of enemies) if (e.alive && Math.hypot(e.x-player.x, e.z-player.z) < 8.5) dealAbilityDamage(e, 42, 'SIPHON');
+        toast('SIPHON: +35 HP');
+        break;
+      }
+      case 'plague': {
+        SFX.playUltActivate();
+        hazards.push({ x:player.x, z:player.z, r:7.2, life:8.0, dps:28, color:[0.18,0.95,0.48] });
+        spawnParticles(player.x, player.y + 1.2, player.z, [0.18,0.95,0.48], 32, 8.5, 0.16, 0.75);
+        for (const e of enemies) if (e.alive && Math.hypot(e.x-player.x, e.z-player.z) < 9.5) { e.blindT = 2.6; dealAbilityDamage(e, 65, 'PLAGUE'); }
+        toast('PLAGUE NOVA!');
+        break;
+      }
+      case 'fireball':
+        projectiles.push({ type:'fireball', x:eye.x+d.x*0.9, y:eye.y+d.y*0.5, z:eye.z+d.z*0.9, vx:d.x*30, vy:d.y*22+1.2, vz:d.z*30, life:0.52 });
+        SFX.playShot('op');
+        break;
+      case 'surge':
+        player.surgeT = 5.0; SFX.playUltActivate();
+        spawnParticles(player.x, player.y + 0.8, player.z, [1,0.68,0.12], 18, 5.5, 0.10, 0.45);
+        toast('SURGE: +SPEED & FIRE RATE');
+        break;
+      case 'meteor': {
+        const hitD = rayWorld(eye.x, eye.y, eye.z, d.x, d.y, d.z, 34);
+        const mx = eye.x + d.x * hitD, mz = eye.z + d.z * hitD;
+        SFX.playShot('op'); SFX.playUltActivate();
+        spawnParticles(mx, 1.2, mz, [1,0.52,0.12], 36, 11.0, 0.22, 0.85);
+        for (const e of enemies) if (e.alive && Math.hypot(e.x-mx, e.z-mz) < 7.5) dealAbilityDamage(e, 145, 'METEOR');
+        if (gameMode==='moba') {
+          if (mobaObjs.tower.alive && Math.hypot(mobaObjs.tower.x-mx, mobaObjs.tower.z-mz) < 7.5) { mobaObjs.tower.hp = Math.max(0, mobaObjs.tower.hp - 120); mobaObjs.tower.hitFlash = 0.2; }
+        }
+        toast('METEOR STRIKE!');
+        break;
+      }
+      case 'zap': {
+        const hitD = rayWorld(eye.x, eye.y, eye.z, d.x, d.y, d.z, 40);
+        let best = null, bd = hitD;
+        for (const e of enemies) {
+          if (!e.alive) continue;
+          const sc = e.scale || 1.0;
+          const t = rayAABB(eye.x, eye.y, eye.z, d.x, d.y, d.z, e.x-0.45*sc, e.y, e.z-0.45*sc, e.x+0.45*sc, e.y+1.9*sc, e.z+0.45*sc);
+          if (t !== null && t < bd) { bd = t; best = e; }
+        }
+        const zx = eye.x + d.x * bd, zy = eye.y + d.y * bd, zz = eye.z + d.z * bd;
+        tracers.push({ x0:eye.x, y0:eye.y-0.12, z0:eye.z, x1:zx, y1:zy, z1:zz, life:0.22, color:[0.38,0.74,1.0] });
+        SFX.playHit(true);
+        if (best) { best.slowT = 2.0; dealAbilityDamage(best, 62, 'ZAP'); spawnParticles(zx, zy, zz, [0.38,0.74,1.0], 14, 5.5, 0.09, 0.35); }
+        break;
+      }
+      case 'dome':
+        player.shield = Math.min(player.maxShield, player.shield + 60); SFX.playUltActivate();
+        spawnParticles(player.x, player.y + 1.0, player.z, [0.38,0.74,1.0], 20, 4.8, 0.10, 0.55);
+        toast('SHIELD DOME: +60 SHD');
+        break;
+      case 'heal':
+        player.hp = Math.min(player.maxHp, player.hp + 55); SFX.playUltActivate();
+        spawnParticles(player.x, player.y + 1.0, player.z, [0.22,0.95,0.58], 20, 4.8, 0.10, 0.55);
+        toast('HEAL: +55 HP');
+        break;
+      case 'overlock':
+        player.overlockT = 6.0; player.hp = player.maxHp; player.shield = player.maxShield;
+        SFX.playUltActivate();
+        spawnParticles(player.x, player.y + 1.0, player.z, [0.45,0.82,1.0], 28, 7.2, 0.14, 0.7);
+        toast('OVERLOCK: FULL HP & +60% DMG!');
+        break;
+    }
   }
-  function useFlash() {
-    if(!player.alive||player.flashCharges<=0) return;
-    player.flashCharges--; const eye=getEyePos(), d=getLookDir();
-    projectiles.push({type:'flash',x:eye.x+d.x*0.8,y:eye.y+d.y*0.4,z:eye.z+d.z*0.8,vx:d.x*22,vy:d.y*16+3.2,vz:d.z*22,life:0.55}); SFX.playShot('knife');
-  }
-  function useUlt() {
-    if(!player.alive) return; if(player.ultActive){deactivateUlt();return;}
-    if(player.ultPoints<player.ultMax) return;
-    player.ultPoints=0; player.ultActive=true; player.prevWep=player.weaponId; player.weaponId='blades'; player.ammo.blades=[5,0]; player.reloadTimer=0; player.equipAnim=1.0; SFX.playUltActivate(); updateHUD();
-  }
+  function useDash() { castAbility('q'); }
+  function useSmoke() { castAbility('e'); }
+  function useFlash() { castAbility('c'); }
+  function useUlt() { castAbility('x'); }
 
   // =========================================================================
   // 13. CONTROLS (Unified Multi-Touch Pointer Events + Keyboard/Mouse)
@@ -1827,10 +2134,21 @@
     document.getElementById('touch-controls').style.display='none'; document.getElementById('start-screen').style.display='flex';
   });
 
+  function syncAgentKitUI() {
+    const kit = getAgentKit();
+    const prev = document.getElementById('agent-kit-preview');
+    if (prev) prev.textContent = `Q: ${kit.q.name} · E: ${kit.e.name} · C: ${kit.c.name} · X: ${kit.x.name}`;
+    for (const s of ['q','e','c','x']) {
+      const ico = document.getElementById('ico-'+s), nm = document.getElementById('name-'+s);
+      if (ico) ico.textContent = kit[s].icon;
+      if (nm) nm.textContent = kit[s].name;
+    }
+  }
   document.querySelectorAll('#agent-picker .agent-chip').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('#agent-picker .agent-chip').forEach(x=>x.classList.remove('selected'));
-    b.classList.add('selected'); selectedAgent=b.dataset.agent;
+    b.classList.add('selected'); selectedAgent=b.dataset.agent; syncAgentKitUI();
   }));
+  syncAgentKitUI();
   function syncSkinPicker() {
     document.querySelectorAll('#skin-picker .skin-chip').forEach(x => x.classList.toggle('selected', x.dataset.skin === selectedSkin));
   }
@@ -1853,11 +2171,11 @@
   function startGame() {
     SFX.ensure(); gameState='play'; if(gameMode!=='mp'){scoreAlly=0;scoreEnemy=0;}
     totalKills=0;totalHS=0;totalDeaths=0;streakCount=0;
-    matchTimer=gameMode==='range'||gameMode==='mp'?300:120;
-    resetEntities();
+    matchTimer=gameMode==='range'||gameMode==='mp'||gameMode==='moba'?420:120;
+    resetEntities(); syncAgentKitUI();
     document.getElementById('start-screen').style.display='none'; document.getElementById('end-screen').style.display='none';
     document.getElementById('hud').style.display='block';
-    document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?'MULTIPLAYER':(gameMode==='range'?'THE RANGE':(gameMode==='spike'?'SPIKE OPS':'SKIRMISH'));
+    document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?'MULTIPLAYER':(gameMode==='range'?'THE RANGE':(gameMode==='moba'?'MOBA ARENA':'SKIRMISH'));
     document.getElementById('room-pill').style.display=gameMode==='mp'?'flex':'none';
     document.getElementById('room-pill-text').textContent=`ROOM: ${mp.roomCode||'----'}`;
     document.getElementById('btn-team').style.display=gameMode==='mp'?'inline-block':'none';
@@ -1952,7 +2270,7 @@
     SFX.playChargeReady();
   }
   function updateHUD() {
-    const w=WEAPONS[player.weaponId], m=player.ammo[w.id];
+    const w=WEAPONS[player.weaponId], m=player.ammo[w.id], kit=getAgentKit();
     document.getElementById('score-ally').textContent=scoreAlly; document.getElementById('score-enemy').textContent=scoreEnemy;
     const mins=Math.floor(Math.max(0,matchTimer)/60), secs=Math.floor(Math.max(0,matchTimer)%60);
     document.getElementById('hud-timer').textContent=`${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
@@ -1961,12 +2279,27 @@
     document.getElementById('weapon-name').textContent=w.name;
     document.getElementById('ammo-mag').textContent=w.melee?'∞':m[0]; document.getElementById('ammo-res').textContent=w.melee||w.isUlt?'':(hasInfiniteReserve()?'/∞':`/${m[1]}`);
     const tAdsBtn=document.getElementById('t-ads'); if(tAdsBtn) tAdsBtn.textContent=w.melee?'STAB':'ADS';
-    renderPips('pips-q',player.dashCharges,2,'on'); renderPips('pips-e',player.smokeCharges,2,'on');
-    renderPips('pips-c',player.flashCharges,2,'on'); renderPips('pips-x',player.ultPoints,player.ultMax,'ult-on');
-    updateAbilityCD('ab-q', 'cd-q', 'cdn-q', player.dashCharges, 2, player.dashRecharge, 7.5);
-    updateAbilityCD('ab-e', 'cd-e', 'cdn-e', player.smokeCharges, 2, player.smokeRecharge, 9.0);
-    updateAbilityCD('ab-c', 'cd-c', 'cdn-c', player.flashCharges, 2, player.flashRecharge, 10.0);
+    renderPips('pips-q',player.dashCharges,kit.q.max,'on'); renderPips('pips-e',player.smokeCharges,kit.e.max,'on');
+    renderPips('pips-c',player.flashCharges,kit.c.max,'on'); renderPips('pips-x',player.ultPoints,player.ultMax,'ult-on');
+    updateAbilityCD('ab-q', 'cd-q', 'cdn-q', player.dashCharges, kit.q.max, player.dashRecharge, kit.q.cd);
+    updateAbilityCD('ab-e', 'cd-e', 'cdn-e', player.smokeCharges, kit.e.max, player.smokeRecharge, kit.e.cd);
+    updateAbilityCD('ab-c', 'cd-c', 'cdn-c', player.flashCharges, kit.c.max, player.flashRecharge, kit.c.cd);
     document.getElementById('ab-x').className='ab-btn '+(player.ultActive?'active':(player.ultPoints>=player.ultMax?'ult-ready':'empty'));
+    const isMoba = gameMode === 'moba';
+    document.getElementById('moba-bar').style.display = isMoba ? 'flex' : 'none';
+    document.getElementById('moba-obj-bar').style.display = isMoba ? 'flex' : 'none';
+    if (isMoba) {
+      document.getElementById('lvl-val').textContent = `LVL ${player.level}`;
+      document.getElementById('xp-fill').style.width = `${Math.min(100, (player.xp / Math.max(1, player.xpNeed)) * 100)}%`;
+      document.getElementById('gold-val').textContent = `${player.gold} G`;
+      document.getElementById('obj-tower-fill').style.width = `${Math.max(0, (mobaObjs.tower.hp / mobaObjs.tower.maxHp) * 100)}%`;
+      document.getElementById('obj-core-fill').style.width = `${Math.max(0, (mobaObjs.enemyCore.hp / mobaObjs.enemyCore.maxHp) * 100)}%`;
+    }
+    const bt = document.getElementById('buff-tag');
+    if (player.bossBuffT > 0) { bt.style.display='block'; bt.textContent=`BOSS BUFF +25% DMG (${Math.ceil(player.bossBuffT)}s)`; }
+    else if (player.overlockT > 0) { bt.style.display='block'; bt.textContent=`OVERLOCK +60% DMG (${Math.ceil(player.overlockT)}s)`; }
+    else if (player.surgeT > 0) { bt.style.display='block'; bt.textContent=`SURGE +SPD/ROF (${Math.ceil(player.surgeT)}s)`; }
+    else bt.style.display='none';
   }
 
   // =========================================================================
@@ -1979,9 +2312,13 @@
 
     if (gameMode!=='range'&&gameMode!=='mp') { matchTimer-=dt; if(matchTimer<=0){ endMatch(scoreAlly>=scoreEnemy); return; } }
     if (streakTimer>0){ streakTimer-=dt; if(streakTimer<=0) streakCount=0; }
-    if (player.dashCharges<2){ player.dashRecharge+=dt; if(player.dashRecharge>=7.5){player.dashRecharge=0;player.dashCharges++;pulseAbilityReady('ab-q');} }
-    if (player.smokeCharges<2){ player.smokeRecharge+=dt; if(player.smokeRecharge>=9.0){player.smokeRecharge=0;player.smokeCharges++;pulseAbilityReady('ab-e');} }
-    if (player.flashCharges<2){ player.flashRecharge+=dt; if(player.flashRecharge>=10.0){player.flashRecharge=0;player.flashCharges++;pulseAbilityReady('ab-c');} }
+    player.bossBuffT = Math.max(0, player.bossBuffT - dt);
+    player.surgeT = Math.max(0, player.surgeT - dt);
+    player.overlockT = Math.max(0, player.overlockT - dt);
+    const kit = getAgentKit(), cdRate = cdMult();
+    if (player.dashCharges<kit.q.max){ player.dashRecharge+=dt*cdRate; if(player.dashRecharge>=kit.q.cd){player.dashRecharge=0;player.dashCharges++;pulseAbilityReady('ab-q');} }
+    if (player.smokeCharges<kit.e.max){ player.smokeRecharge+=dt*cdRate; if(player.smokeRecharge>=kit.e.cd){player.smokeRecharge=0;player.smokeCharges++;pulseAbilityReady('ab-e');} }
+    if (player.flashCharges<kit.c.max){ player.flashRecharge+=dt*cdRate; if(player.flashRecharge>=kit.c.cd){player.flashRecharge=0;player.flashCharges++;pulseAbilityReady('ab-c');} }
 
     if (!player.alive) {
       player.deathAnimT = Math.min(1, player.deathAnimT + dt * 2.6);
@@ -1990,8 +2327,8 @@
       document.getElementById('death-respawn').textContent = `RESPAWNING IN ${Math.max(0, player.respawnTimer).toFixed(1)}s`;
       document.getElementById('death-bar').style.width = pct + '%';
       if (player.respawnTimer <= 0) {
-        player.alive=true; player.deathAnimT=0; player.hp=100; player.shield=50; player.x=(Math.random()-0.5)*6; player.y=0;
-        player.z=(gameMode==='mp'&&mp.myTeam==='enemy')?-22.5:22.5; player.vx=player.vy=player.vz=0; player.equipAnim=1.0;
+        player.alive=true; player.deathAnimT=0; player.hp=player.maxHp; player.shield=player.maxShield; player.x=(Math.random()-0.5)*6; player.y=0;
+        player.z=(gameMode==='mp'&&mp.myTeam==='enemy')?-22.5:21.5; player.vx=player.vy=player.vz=0; player.equipAnim=1.0;
         player.flashBlind=0; player.flashTimer=0;
         document.getElementById('death-overlay').style.display = 'none';
       }
@@ -2003,7 +2340,7 @@
       player.strafeTilt += ((-ix*0.045) - player.strafeTilt) * Math.min(1, dt*10);
 
       const w=WEAPONS[player.weaponId];
-      const baseSpeed=(player.crouch?3.4:(keys['ShiftLeft']?4.2:6.7))*w.speedMul;
+      const baseSpeed=(player.crouch?3.4:(keys['ShiftLeft']?4.2:6.7))*w.speedMul*((player.surgeT>0||player.overlockT>0)?1.32:1.0);
       const sy=Math.sin(player.yaw), cy=Math.cos(player.yaw);
       if(player.dashActive>0){ player.dashActive-=dt; player.vx=player.dashDirX*19.5; player.vz=player.dashDirZ*19.5; }
       else {
@@ -2055,25 +2392,61 @@
     }
 
     const promptEl=document.getElementById('interact-prompt'), bannerEl=document.getElementById('spike-banner');
-    if (gameMode==='spike'||gameMode==='mp') {
-      const distA=Math.hypot(player.x-SITE_A.x,player.z-SITE_A.z), distB=Math.hypot(player.x-SITE_B.x,player.z-SITE_B.z);
-      const onSite=distA<SITE_A.r?'A':(distB<SITE_B.r?'B':null);
-      if(!spikeState.planted&&onSite&&player.alive&&gameMode==='spike'){
-        promptEl.style.display='block'; promptEl.textContent=`HOLD [F] / TAP — PLANT ${onSite}`;
-        if(keys['KeyF']||mobilePlanting){ spikeState.plantProg+=dt*0.65; promptEl.textContent=`PLANTING ${Math.round(spikeState.plantProg*100)}%`; if(spikeState.plantProg>=1){ spikeState.planted=true;spikeState.site=onSite;spikeState.x=player.x;spikeState.z=player.z;spikeState.timer=35;SFX.playUltActivate(); } } else spikeState.plantProg=0;
-      } else promptEl.style.display='none';
-      if(spikeState.planted){ bannerEl.style.display='block'; spikeState.timer-=dt; bannerEl.textContent=`SPIKE ${spikeState.site} — ${Math.max(0,spikeState.timer).toFixed(1)}s`; if(spikeState.timer<=0){scoreAlly+=5;endMatch(true);} } else bannerEl.style.display='none';
-    } else { promptEl.style.display='none'; bannerEl.style.display='none'; }
+    promptEl.style.display='none';
+    if (gameMode==='moba') {
+      const tw = mobaObjs.tower; tw.hitFlash = Math.max(0, tw.hitFlash - dt);
+      mobaObjs.enemyCore.hitFlash = Math.max(0, mobaObjs.enemyCore.hitFlash - dt);
+      if (tw.alive && player.alive) {
+        const td = Math.hypot(player.x - tw.x, player.z - tw.z);
+        if (td < 12.0) {
+          tw.shootCD -= dt;
+          if (tw.shootCD <= 0) {
+            tw.shootCD = 1.15;
+            SFX.playShot('op');
+            tracers.push({ x0:tw.x, y0:4.2, z0:tw.z, x1:player.x, y1:player.y+1.2, z1:player.z, life:0.16, color:[1,0.22,0.26] });
+            const dmg = 18;
+            if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.6));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg;
+            player.dmgFlash = 0.72;
+            if(player.hp<=0){ scoreEnemy++; addKillFeed('OUTER TOWER','YOU','LASER',false,true); triggerPlayerDeath('OUTER TOWER','LASER',false,2.4); }
+          }
+        }
+      }
+      const hasBoss = enemies.some(e => e.alive && e.kind === 'boss');
+      if (!hasBoss) {
+        bossTimer -= dt;
+        if (bossTimer <= 0) {
+          enemies.push(spawnEnemy(100 + Math.floor(Math.random()*90), { x:0, z:0 }, 'boss'));
+          bossTimer = 999;
+          bannerEl.style.display='block'; bannerEl.textContent='MID-BOSS SPAWNED! (+25% DMG BUFF)';
+          SFX.playUltActivate();
+          setTimeout(()=>{ if(gameMode==='moba') bannerEl.style.display='none'; }, 3600);
+        }
+      }
+    } else { bannerEl.style.display='none'; }
 
     for (let i=projectiles.length-1;i>=0;i--) {
       const pr=projectiles[i]; pr.life-=dt; pr.vy-=14*dt;
       const nx=pr.x+pr.vx*dt,ny=pr.y+pr.vy*dt,nz=pr.z+pr.vz*dt,dl=Math.hypot(nx-pr.x,ny-pr.y,nz-pr.z);
       if(dl>0.001){ const hit=rayWorld(pr.x,pr.y,pr.z,(nx-pr.x)/dl,(ny-pr.y)/dl,(nz-pr.z)/dl,dl); if(hit<dl){pr.vx*=-0.35;pr.vz*=-0.35;pr.vy*=0.4;} else {pr.x=nx;pr.y=Math.max(0.25,ny);pr.z=nz;} }
       if(pr.life<=0){
-        if(pr.type==='smoke'){ smokes.push({x:pr.x,y:1.65,z:pr.z,r:3.6,life:8.5,maxLife:8.5}); SFX.playSmokePop(); spawnParticles(pr.x,1.4,pr.z,[0,0.96,0.83],14,5.5,0.14,0.5); if(gameMode==='mp') mpSend({type:'ability',kind:'smoke',x:pr.x,y:1.65,z:pr.z}); }
+        if(pr.type==='smoke'){ smokes.push({x:pr.x,y:1.65,z:pr.z,r:pr.toxic?4.3:3.6,life:8.5,maxLife:8.5,toxic:!!pr.toxic}); SFX.playSmokePop(); spawnParticles(pr.x,1.4,pr.z,pr.toxic?[0.18,0.95,0.48]:[0,0.96,0.83],14,5.5,0.14,0.5); if(gameMode==='mp') mpSend({type:'ability',kind:'smoke',x:pr.x,y:1.65,z:pr.z}); }
+        else if(pr.type==='venom'){ hazards.push({x:pr.x,z:pr.z,r:4.5,life:6.5,dps:26,color:[0.18,0.95,0.48]}); SFX.playSmokePop(); spawnParticles(pr.x,0.4,pr.z,[0.18,0.95,0.48],18,5.8,0.12,0.55); }
+        else if(pr.type==='fireball'){ SFX.playShot('op'); spawnParticles(pr.x,pr.y,pr.z,[1,0.45,0.12],24,8.5,0.18,0.55); for(const e of enemies) if(e.alive && Math.hypot(e.x-pr.x,e.z-pr.z)<5.5) dealAbilityDamage(e,75,'FIREBALL'); if(gameMode==='moba'&&mobaObjs.tower.alive&&Math.hypot(mobaObjs.tower.x-pr.x,mobaObjs.tower.z-pr.z)<5.5){mobaObjs.tower.hp=Math.max(0,mobaObjs.tower.hp-65);mobaObjs.tower.hitFlash=0.16;} }
         else { SFX.playFlash(); spawnParticles(pr.x,pr.y,pr.z,[1,0.88,0.25],20,7.5,0.14,0.4); if(gameMode==='mp') mpSend({type:'ability',kind:'flash',x:pr.x,y:pr.y,z:pr.z}); for(const e of enemies){ if(!e.alive)continue; const d=Math.hypot(e.x-pr.x,e.y+1.5-pr.y,e.z-pr.z); if(d<20&&rayWorld(pr.x,pr.y,pr.z,(e.x-pr.x)/d,(e.y+1.5-pr.y)/d,(e.z-pr.z)/d,d)>=d-0.5) e.blindT=3.2; } applyFlashToPlayer(pr.x, pr.y, pr.z, 20); }
         projectiles.splice(i,1);
       }
+    }
+
+    for (let i=hazards.length-1;i>=0;i--) {
+      const hz = hazards[i]; hz.life -= dt;
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        if (Math.hypot(e.x - hz.x, e.z - hz.z) < hz.r) {
+          e.slowT = 0.35;
+          if (Math.random() < dt * 2.5) dealAbilityDamage(e, hz.dps * 0.4, 'VENOM');
+        }
+      }
+      if (hz.life <= 0) hazards.splice(i, 1);
     }
 
     let inSmoke=false;
@@ -2092,8 +2465,8 @@
 
     const eye=getEyePos();
     for (const e of enemies) {
-      if(!e.alive){ e.deathT=Math.min(1,e.deathT+dt*3.5); e.respawnT-=dt; if(e.respawnT<=0) Object.assign(e,spawnEnemy(e.id,gameMode==='range'?{x:e.homeX,z:e.homeZ}:null)); continue; }
-      e.hitFlash=Math.max(0,e.hitFlash-dt); e.blindT=Math.max(0,e.blindT-dt); e.shotAnim=Math.max(0,e.shotAnim-dt*6);
+      if(!e.alive){ e.deathT=Math.min(1,e.deathT+dt*3.5); e.respawnT-=dt; if(e.respawnT<=0 && e.kind!=='boss') Object.assign(e,spawnEnemy(e.id,gameMode==='range'||gameMode==='moba'?{x:e.homeX,z:e.homeZ}:null,e.kind||'hero')); continue; }
+      e.hitFlash=Math.max(0,e.hitFlash-dt); e.blindT=Math.max(0,e.blindT-dt); e.slowT=Math.max(0,e.slowT-dt); e.shotAnim=Math.max(0,e.shotAnim-dt*6);
       const dx=player.x-e.x, dz=player.z-e.z, dist=Math.hypot(dx,dz)||1; e.yaw=Math.atan2(dx,dz);
       const wallD=rayWorld(e.x,e.y+1.45,e.z,dx/dist,(eye.y-(e.y+1.45))/dist,dz/dist,dist);
       e.inLOS=player.alive&&wallD>=dist-0.5&&!rayBlockedBySmoke(e.x,e.y+1.45,e.z,eye.x,eye.y,eye.z)&&e.blindT<=0;
@@ -2102,19 +2475,20 @@
         else e.speed=0;
         continue;
       }
+      const slowMul = e.slowT > 0 ? 0.52 : 1.0;
       e.strafeT-=dt; if(e.strafeT<=0){e.strafeDir*=-1;e.strafeT=0.8+Math.random()*1.1;}
       let mx=0, mz=0;
-      if(e.blindT>0) mx=e.strafeDir*1.8;
+      if(e.blindT>0) mx=e.strafeDir*1.8*slowMul;
       else if(e.inLOS){
-        mx=(-dz/dist)*e.strafeDir*2.8; mz=(dx/dist)*e.strafeDir*2.8;
+        mx=(-dz/dist)*e.strafeDir*2.8*slowMul; mz=(dx/dist)*e.strafeDir*2.8*slowMul;
         e.reactT-=dt; e.shootCD-=dt;
         if(e.reactT<=0&&e.shootCD<=0){
-          e.shootCD=0.65+Math.random()*0.45; e.shotAnim=1.0; SFX.playShot('enemy');
+          e.shootCD=(e.kind==='boss'?0.52:(e.kind==='creep'?1.05:0.68+Math.random()*0.45)); e.shotAnim=1.0; SFX.playShot('enemy');
           const hit=Math.random()<(dist<14?0.30:0.18);
-          tracers.push({x0:e.x,y0:e.y+1.35,z0:e.z,x1:hit?player.x:player.x+(Math.random()-0.5)*2,y1:hit?player.y+1.2:player.y+1.1,z1:hit?player.z:player.z+(Math.random()-0.5)*2,life:0.1,color:[1,0.32,0.36]});
-          if(hit){ const dmg=14+Math.floor(Math.random()*8); if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.65));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg; player.dmgFlash=0.72; if(player.hp<=0){scoreEnemy++;addKillFeed(e.name,'YOU','VANDAL',false,true);triggerPlayerDeath(e.name,'VANDAL',false,2.0);if(gameMode==='skirmish'&&scoreEnemy>=15)endMatch(false);} }
+          tracers.push({x0:e.x,y0:e.y+1.35*(e.scale||1),z0:e.z,x1:hit?player.x:player.x+(Math.random()-0.5)*2,y1:hit?player.y+1.2:player.y+1.1,z1:hit?player.z:player.z+(Math.random()-0.5)*2,life:0.1,color:e.kind==='boss'?[1,0.72,0.12]:[1,0.32,0.36]});
+          if(hit){ const dmg=e.kind==='boss'?22:(e.kind==='brute'?18:(e.kind==='creep'?8:14+Math.floor(Math.random()*8))); if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.65));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg; player.dmgFlash=0.72; if(player.hp<=0){scoreEnemy++;addKillFeed(e.name,'YOU','ATTACK',false,true);triggerPlayerDeath(e.name,'ATTACK',false,2.2);if(gameMode==='skirmish'&&scoreEnemy>=15)endMatch(false);} }
         }
-      } else { e.reactT=0.34; const tx=spikeState.planted?spikeState.x:player.x, tz=spikeState.planted?spikeState.z:player.z, tdx=tx-e.x, tdz=tz-e.z, td=Math.hypot(tdx,tdz)||1; if(td>6){mx=(tdx/td)*2.9;mz=(tdz/td)*2.9;} }
+      } else { e.reactT=0.34; const tx=player.x, tz=player.z, tdx=tx-e.x, tdz=tz-e.z, td=Math.hypot(tdx,tdz)||1; if(td>6){mx=(tdx/td)*2.9*slowMul;mz=(tdz/td)*2.9*slowMul;} }
       const nx=e.x+mx*dt, nz=e.z+mz*dt; let blocked=false;
       for(const c of colliders) if(Math.abs(nx-c.x)<c.w*0.5+0.45&&Math.abs(nz-c.z)<c.d*0.5+0.45&&c.y+c.h*0.5>0.5){blocked=true;break;}
       if(!blocked){e.x=nx;e.z=nz;}else e.strafeDir*=-1;
@@ -2142,16 +2516,22 @@
 
   function renderCharacter(e, isAlly=false, isShowcase=false) {
     const ag = AGENTS[e.agent] || AGENTS.kestrel;
+    const sc = e.scale || 1.0;
     const base = M4.create();
     M4.translate(base, e.x, e.y, e.z);
     M4.rotateY(base, e.yaw);
+    if (sc !== 1.0) M4.scale(base, sc, sc, sc);
 
     // Contact shadow disc under feet
     if (!isShowcase || true) {
       gl.depthMask(false);
-      const sm = M4.create(); M4.translate(sm, e.x, e.y + 0.03, e.z); M4.scale(sm, 1.15, 1, 1.15);
+      const sm = M4.create(); M4.translate(sm, e.x, e.y + 0.03, e.z); M4.scale(sm, 1.15 * sc, 1, 1.15 * sc);
       drawMesh(SHADOW_SQ, sm, [1,1,1,0.85], TEX.shadowDisc, 0, 0, [0,0,0], 0);
       gl.depthMask(true);
+    }
+    if (e.kind === 'boss' && e.alive) {
+      const aura = M4.create(); M4.translate(aura, e.x, e.y + 0.08, e.z); M4.scale(aura, 2.2, 0.06, 2.2);
+      drawMesh(CYL_TUBE, aura, [1,0.78,0.16,0.75], null, 0.95, 0, [1,0.9,0.4], 0.8);
     }
 
     // Death collapse animation + rising glowing soul orb!
@@ -2616,14 +2996,19 @@
     layer.querySelectorAll('.peer-tag').forEach(el => el.remove());
     if (gameState !== 'play') return;
     const cw = canvas.clientWidth, ch = canvas.clientHeight, list = [];
-    for (const e of enemies) if (e.alive && (e.hp<e.maxHp || gameMode==='range')) list.push({ e, isAlly:false });
-    if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) list.push({ e:pr, isAlly:pr.team===mp.myTeam });
-    for (const { e, isAlly } of list) {
-      const pt = M4.projectPoint(e.x, e.y+(e.crouch?1.52:2.02), e.z, vpMat, cw, ch);
-      if (!pt || pt.z > 42) continue;
-      const d = document.createElement('div'); d.className='peer-tag'; d.style.left=`${pt.x}px`; d.style.top=`${pt.y}px`; d.style.color=isAlly?'#00F5D4':'#FF4655';
+    for (const e of enemies) if (e.alive && (e.hp<e.maxHp || gameMode==='range' || (gameMode==='moba' && (e.kind==='boss'||e.kind==='brute'||e.kind==='hero')))) list.push({ e, isAlly:false, col:e.kind==='boss'?'#FFD65A':(e.kind==='brute'?'#F97316':'#FF4655') });
+    if (gameMode==='moba') {
+      if (mobaObjs.tower.alive) list.push({ e:{ name:'OUTER TOWER', x:mobaObjs.tower.x, y:3.1, z:mobaObjs.tower.z, hp:mobaObjs.tower.hp, maxHp:mobaObjs.tower.maxHp }, isAlly:false, col:'#FF4655' });
+      if (mobaObjs.enemyCore.alive) list.push({ e:{ name:mobaObjs.tower.alive?'CORE (SHIELDED)':'ENEMY CORE', x:mobaObjs.enemyCore.x, y:2.9, z:mobaObjs.enemyCore.z, hp:mobaObjs.enemyCore.hp, maxHp:mobaObjs.enemyCore.maxHp }, isAlly:false, col:'#FFB703' });
+    }
+    if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) list.push({ e:pr, isAlly:pr.team===mp.myTeam, col:pr.team===mp.myTeam?'#00F5D4':'#FF4655' });
+    for (const { e, isAlly, col } of list) {
+      const sc = e.scale || 1.0;
+      const pt = M4.projectPoint(e.x, e.y+(e.crouch?1.52:2.02*sc), e.z, vpMat, cw, ch);
+      if (!pt || pt.z > 48) continue;
+      const d = document.createElement('div'); d.className='peer-tag'; d.style.left=`${pt.x}px`; d.style.top=`${pt.y}px`; d.style.color=col||(isAlly?'#00F5D4':'#FF4655');
       const pct = Math.max(0, Math.min(100, (e.hp/(e.maxHp||100))*100));
-      d.innerHTML = `${e.name}<div class="bar"><i style="width:${pct}%;background:${isAlly?'#00F5D4':'#FF4655'}"></i></div>`;
+      d.innerHTML = `${e.name}<div class="bar"><i style="width:${pct}%;background:${col||(isAlly?'#00F5D4':'#FF4655')}"></i></div>`;
       layer.appendChild(d);
     }
   }
@@ -2632,17 +3017,32 @@
     const mc=document.getElementById('minimap-canvas'), ctx=mc.getContext('2d'), S=mc.width, sc=S/(MAP_HALF*2);
     const mx=x=>(x+MAP_HALF)*sc, my=z=>(z+MAP_HALF)*sc;
     ctx.clearRect(0,0,S,S); ctx.fillStyle='rgba(18,28,38,0.9)'; ctx.fillRect(0,0,S,S);
-    ctx.fillStyle='rgba(255,183,3,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_A.x),my(SITE_A.z),SITE_A.r*sc,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='rgba(255,70,85,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_B.x),my(SITE_B.z),SITE_B.r*sc,0,Math.PI*2); ctx.fill();
+    if (gameMode==='moba') {
+      ctx.fillStyle='rgba(0,245,212,0.22)'; ctx.fillRect(mx(-3.5),my(-24),7*sc,48*sc);
+      if (mobaObjs.tower.alive) { ctx.fillStyle='#FF4655'; ctx.fillRect(mx(mobaObjs.tower.x)-5,my(mobaObjs.tower.z)-5,10,10); }
+      if (mobaObjs.enemyCore.alive) { ctx.fillStyle='#FFB703'; ctx.beginPath(); ctx.arc(mx(mobaObjs.enemyCore.x),my(mobaObjs.enemyCore.z),7.5,0,Math.PI*2); ctx.fill(); }
+      ctx.fillStyle='#00F5D4'; ctx.beginPath(); ctx.arc(mx(mobaObjs.allyCore.x),my(mobaObjs.allyCore.z),6.5,0,Math.PI*2); ctx.fill();
+    } else {
+      ctx.fillStyle='rgba(255,183,3,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_A.x),my(SITE_A.z),SITE_A.r*sc,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,70,85,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_B.x),my(SITE_B.z),SITE_B.r*sc,0,Math.PI*2); ctx.fill();
+    }
     for(const c of colliders){ ctx.fillStyle=c.matName==='radCrate'?'#00C8AA':(c.matName==='woodCrate'?'#A6835D':'#6A7B88'); ctx.fillRect(mx(c.x-c.w/2),my(c.z-c.d/2),Math.max(2,c.w*sc),Math.max(2,c.d*sc)); }
-    for(const s of smokes){ ctx.fillStyle='rgba(0,245,212,0.55)'; ctx.beginPath(); ctx.arc(mx(s.x),my(s.z),s.r*sc,0,Math.PI*2); ctx.fill(); }
-    for(const e of enemies){ if(!e.alive||(!e.inLOS&&gameMode!=='range')) continue; ctx.fillStyle='#FF4655'; ctx.beginPath(); ctx.arc(mx(e.x),my(e.z),4.5,0,Math.PI*2); ctx.fill(); }
+    for(const h of hazards){ ctx.fillStyle='rgba(34,197,94,0.45)'; ctx.beginPath(); ctx.arc(mx(h.x),my(h.z),h.r*sc,0,Math.PI*2); ctx.fill(); }
+    for(const s of smokes){ ctx.fillStyle=s.toxic?'rgba(34,197,94,0.55)':'rgba(0,245,212,0.55)'; ctx.beginPath(); ctx.arc(mx(s.x),my(s.z),s.r*sc,0,Math.PI*2); ctx.fill(); }
+    for(const e of enemies){
+      if(!e.alive||(!e.inLOS&&gameMode!=='range'&&gameMode!=='moba')) continue;
+      ctx.fillStyle = e.kind==='boss'?'#FFD65A':(e.kind==='brute'?'#F97316':(e.kind==='creep'?'#FCA5A5':'#FF4655'));
+      const r = e.kind==='boss'?7:(e.kind==='brute'?5.5:(e.kind==='creep'?3.2:4.5));
+      ctx.beginPath(); ctx.arc(mx(e.x),my(e.z),r,0,Math.PI*2); ctx.fill();
+    }
     if(gameMode==='mp') for(const pr of mp.peers.values()){ if(!pr.alive) continue; ctx.fillStyle=pr.team===mp.myTeam?'#38BDF8':'#FF4655'; ctx.beginPath(); ctx.arc(mx(pr.x),my(pr.z),5,0,Math.PI*2); ctx.fill(); }
     const px=mx(player.x), py=my(player.z), dirAng=-player.yaw-Math.PI/2;
     ctx.fillStyle='rgba(0,245,212,0.24)'; ctx.beginPath(); ctx.moveTo(px,py); ctx.arc(px,py,28,dirAng-0.5,dirAng+0.5); ctx.closePath(); ctx.fill();
     ctx.fillStyle='#00F5D4'; ctx.beginPath(); ctx.arc(px,py,4.8,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#FFB703'; ctx.font='bold 13px sans-serif'; ctx.fillText('A',mx(SITE_A.x)-4,my(SITE_A.z)+4);
-    ctx.fillStyle='#FF4655'; ctx.fillText('B',mx(SITE_B.x)-4,my(SITE_B.z)+4);
+    if (gameMode!=='moba') {
+      ctx.fillStyle='#FFB703'; ctx.font='bold 13px sans-serif'; ctx.fillText('A',mx(SITE_A.x)-4,my(SITE_A.z)+4);
+      ctx.fillStyle='#FF4655'; ctx.fillText('B',mx(SITE_B.x)-4,my(SITE_B.z)+4);
+    }
   }
 
   function render() {
@@ -2716,17 +3116,46 @@
       return;
     }
 
-    if (spikeState.planted) {
-      const m=M4.create(); M4.translate(m,spikeState.x,0.35,spikeState.z); M4.scale(m,0.35,0.65,0.35);
-      drawMesh(UNIT_BOX, m, [1,0.25,0.32], null, 0.7+Math.sin(animTime*18)*0.3, 0.8, [1,1,0.5], 0.4);
+    if (gameMode==='moba') {
+      const tw = mobaObjs.tower;
+      if (tw.alive) {
+        const baseM=M4.create(); M4.translate(baseM,tw.x,1.6,tw.z); M4.scale(baseM,1.35,3.2,1.35);
+        drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:[0.24,0.20,0.26], TEX.slateWall, 0.15, 0.55, [1,0.25,0.3], 0.4);
+        const capM=M4.create(); M4.translate(capM,tw.x,3.7,tw.z); M4.scale(capM,1.65,0.9,1.65);
+        drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:[0.16,0.12,0.18], null, 0.25, 0.7, [1,0.25,0.3], 0.6);
+        const orbM=M4.create(); M4.translate(orbM,tw.x,4.45+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.52,0.52,0.52);
+        drawMesh(SPHERE, orbM, [1,0.24,0.28], null, 1.0, 0.6, [1,0.8,0.4], 0.9);
+      }
+      const ec = mobaObjs.enemyCore;
+      if (ec.alive) {
+        const cBase=M4.create(); M4.translate(cBase,ec.x,0.6,ec.z); M4.scale(cBase,2.8,1.2,2.8);
+        drawMesh(CYL_TUBE, cBase, ec.hitFlash>0?[1,1,1]:[0.16,0.14,0.20], TEX.slateWall, 0.12, 0.5, [1,0.4,0.2], 0.4);
+        const crystal=M4.create(); M4.translate(crystal,ec.x,2.6+Math.sin(animTime*3)*0.18,ec.z); M4.rotateY(crystal,animTime*1.2); M4.scale(crystal,1.35,2.2,1.35);
+        drawMesh(UNIT_BOX, crystal, mobaObjs.tower.alive?[0.65,0.35,0.95]:[1,0.28,0.32], null, 0.92, 0.75, [1,0.84,0.25], 0.9);
+        if (mobaObjs.tower.alive) {
+          const shM=M4.create(); M4.translate(shM,ec.x,2.3,ec.z); M4.scale(shM,2.3,2.5,2.3);
+          drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.26], null, 0.85, 0.3, [0.6,0.85,1], 0.4);
+        }
+      }
+      const ac = mobaObjs.allyCore;
+      const aBase=M4.create(); M4.translate(aBase,ac.x,0.6,ac.z); M4.scale(aBase,2.6,1.2,2.6);
+      drawMesh(CYL_TUBE, aBase, [0.12,0.22,0.28], TEX.slateWall, 0.12, 0.5, [0,0.96,0.83], 0.4);
+      const aCry=M4.create(); M4.translate(aCry,ac.x,2.5+Math.sin(animTime*3)*0.15,ac.z); M4.rotateY(aCry,-animTime*1.1); M4.scale(aCry,1.2,2.0,1.2);
+      drawMesh(UNIT_BOX, aCry, [0,0.96,0.83], null, 0.92, 0.75, [0.7,1,1], 0.9);
+    }
+
+    for (const hz of hazards) {
+      const hm = M4.create(); M4.translate(hm, hz.x, 0.06, hz.z); M4.scale(hm, hz.r, 0.08, hz.r);
+      drawMesh(CYL_TUBE, hm, [hz.color[0], hz.color[1], hz.color[2], Math.min(0.62, hz.life * 0.25)], null, 0.82, 0, [0.5,1,0.5], 0.3);
     }
 
     for (const e of enemies) renderCharacter(e, false);
     if (gameMode==='mp') for (const pr of mp.peers.values()) renderCharacter(pr, pr.team===mp.myTeam);
 
     for (const pr of projectiles) {
-      const m=M4.create(); M4.translate(m,pr.x,pr.y,pr.z); M4.scale(m,0.22,0.22,0.22);
-      drawMesh(SPHERE, m, pr.type==='smoke'?[0,0.96,0.83]:[1,0.82,0.15], null, 0.95, 0.6, [1,1,1], 0.5);
+      const m=M4.create(); M4.translate(m,pr.x,pr.y,pr.z); M4.scale(m,pr.type==='fireball'?0.34:0.22,pr.type==='fireball'?0.34:0.22,pr.type==='fireball'?0.34:0.22);
+      const pc = pr.type==='fireball'?[1,0.45,0.12]:(pr.type==='venom'||pr.toxic?[0.18,0.95,0.48]:(pr.type==='smoke'?[0,0.96,0.83]:[1,0.82,0.15]));
+      drawMesh(SPHERE, m, pc, null, 0.95, 0.6, [1,1,1], 0.5);
     }
     for (const pt of particles) {
       const a=Math.max(0,pt.life/pt.maxLife), m=M4.create(); M4.translate(m,pt.x,pt.y,pt.z); M4.scale(m,pt.size*a,pt.size*a,pt.size*a);
@@ -2744,9 +3173,9 @@
     for (const s of smokes) {
       const fade=Math.min(1,s.life*0.8,(s.maxLife-s.life)*5.0+0.15);
       const m=M4.create(); M4.translate(m,s.x,s.y,s.z); M4.scale(m,s.r*fade,s.r*0.9*fade,s.r*fade);
-      drawMesh(SPHERE, m, [0.14,0.42,0.46,0.92*fade], null, 0.18, 0.65, [0,0.96,0.83], 0);
+      drawMesh(SPHERE, m, s.toxic?[0.10,0.48,0.22,0.92*fade]:[0.14,0.42,0.46,0.92*fade], null, 0.18, 0.65, s.toxic?[0.18,0.95,0.48]:[0,0.96,0.83], 0);
       const inner=M4.create(); M4.translate(inner,s.x,s.y,s.z); M4.scale(inner,s.r*0.72*fade,s.r*0.7*fade,s.r*0.72*fade);
-      drawMesh(SPHERE, inner, [0.08,0.28,0.34,0.94*fade], null, 0.1, 0.3, [0,1,0.9], 0);
+      drawMesh(SPHERE, inner, s.toxic?[0.06,0.34,0.16,0.94*fade]:[0.08,0.28,0.34,0.94*fade], null, 0.1, 0.3, s.toxic?[0.2,1,0.5]:[0,1,0.9], 0);
     }
     gl.depthMask(true);
 
