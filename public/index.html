@@ -1423,7 +1423,7 @@
   const XP_TABLE = [100, 150, 220, 300, 400, 520, 660, 820, 1000, 9999];
   const player = {
     x:0, y:0, z:22.5, vx:0, vy:0, vz:0, yaw:0, pitch:0, radius:0.44, onGround:true, crouch:false, hp:100, maxHp:100, shield:50, maxShield:50,
-    level:1, xp:0, xpNeed:100, gold:0, bossBuffT:0, surgeT:0, overlockT:0,
+    level:1, xp:0, xpNeed:100, gold:0, itemDmg:0, itemHp:0, itemSpd:0, bossBuffT:0, surgeT:0, overlockT:0,
     weaponId:'vandal', ammo:{ vandal:[25,75], phantom:[30,90], operator:[5,15], ghost:[15,60], knife:[0,0], blades:[5,0] },
     fireCD:0, reloadTimer:0, equipAnim:0, inspectAnim:0, strafeTilt:0,
     sprayIdx:0, sprayDecay:0, recoilKick:0, recoilPitchOff:0, bobT:0, ads:false,
@@ -1444,12 +1444,12 @@
   const BOT_NAMES = ['REX','NOVA','VIPER','CYPH','RAZE','SOVA','OMEN','SAGE','REYNA','JADE'];
 
   function dmgMult() {
-    let m = 1 + (player.level - 1) * 0.08;
+    let m = 1 + (player.level - 1) * 0.08 + (player.itemDmg || 0) * 0.12;
     if (player.bossBuffT > 0) m *= 1.25;
     if (player.overlockT > 0) m *= 1.6;
     return m;
   }
-  function cdMult() { return 1 + (player.level - 1) * 0.05; }
+  function cdMult() { return 1 + (player.level - 1) * 0.05 + (player.itemSpd || 0) * 0.10; }
   function gainXP(xp, gold = 0, label = '') {
     if (gameMode !== 'moba') return;
     player.xp += xp; player.gold += gold;
@@ -1701,6 +1701,7 @@
     else { for(let i=0;i<5;i++) enemies.push(spawnEnemy(i)); player.x=0;player.y=0;player.z=22.5;player.yaw=0;player.pitch=0; }
     const kit = getAgentKit();
     player.level=1; player.xp=0; player.xpNeed=XP_TABLE[0]; player.gold=0;
+    player.itemDmg=0; player.itemHp=0; player.itemSpd=0;
     player.maxHp=100; player.maxShield=50; player.hp=100; player.shield=50;
     player.bossBuffT=0; player.surgeT=0; player.overlockT=0;
     player.alive=true; player.vx=player.vy=player.vz=0;
@@ -1841,17 +1842,29 @@
     }
     if (hitObj) {
       const obj = mobaObjs[hitObj];
-      const baseDmg = Math.round((isHeavy ? w.dmgHeavyBody : w.dmgBody) * dmgMult());
-      const dmg = (hitObj==='enemyCore' && mobaObjs.tower.alive) ? Math.max(8, Math.round(baseDmg * 0.25)) : baseDmg;
-      obj.hp -= dmg; obj.hitFlash = 0.14;
-      SFX.playHit(false); triggerHitmarker(false); showDmgPopup(hx,hy+0.2,hz,dmg,false);
-      spawnParticles(hx,hy,hz,[1,0.55,0.2],7,4.5,0.08,0.32);
-      if (obj.hp <= 0 && obj.alive) {
-        obj.alive = false; obj.hp = 0;
-        spawnParticles(obj.x, 2.2, obj.z, [1,0.45,0.18], 28, 9.0, 0.18, 0.85);
-        SFX.playUltActivate();
-        if (hitObj==='tower') { gainXP(200, 180, 'TOWER DOWN!'); addKillFeed('YOU','OUTER TOWER',w.name,false,false); }
-        else { scoreAlly += 10; addKillFeed('YOU','ENEMY CORE',w.name,true,false); endMatch(true); }
+      if (hitObj === 'enemyCore' && mobaObjs.tower.alive) {
+        // Classic MOBA rule: Inner Nexus is 100% immune while Outer Tower stands!
+        showDmgPopup(hx, hy + 0.25, hz, 'IMMUNE', false);
+        spawnParticles(hx, hy, hz, [0.45, 0.72, 1.0], 6, 3.8, 0.08, 0.28);
+        if (Date.now() - (player._coreHint || 0) > 2200) { player._coreHint = Date.now(); toast('DESTROY OUTER TOWER FIRST!'); }
+      } else if (obj.alive) {
+        const dmg = Math.round((isHeavy ? w.dmgHeavyBody : w.dmgBody) * dmgMult());
+        obj.hp -= dmg; obj.hitFlash = 0.14;
+        SFX.playHit(false); triggerHitmarker(false); showDmgPopup(hx, hy + 0.2, hz, dmg, false);
+        spawnParticles(hx, hy, hz, [1, 0.55, 0.2], 7, 4.5, 0.08, 0.32);
+        if (obj.hp <= 0 && obj.alive) {
+          obj.alive = false; obj.hp = 0;
+          spawnParticles(obj.x, 2.2, obj.z, [1, 0.45, 0.18], 32, 9.5, 0.18, 0.85);
+          SFX.playUltActivate();
+          if (hitObj === 'tower') {
+            gainXP(200, 180, 'TOWER DOWN! CORE UNLOCKED!');
+            spawnParticles(mobaObjs.enemyCore.x, 2.4, mobaObjs.enemyCore.z, [0.45, 0.82, 1.0], 26, 8.5, 0.16, 0.8);
+            addKillFeed('YOU', 'OUTER TOWER', w.name, false, false);
+            toast('SHIELD DOWN! ENEMY CORE VULNERABLE!');
+          } else {
+            scoreAlly += 10; addKillFeed('YOU', 'ENEMY CORE', w.name, true, false); endMatch(true);
+          }
+        }
       }
     } else if (hitBot || hitPeer) {
       const isHS = hitZone === 'head';
@@ -1998,7 +2011,10 @@
         spawnParticles(mx, 1.2, mz, [1,0.52,0.12], 36, 11.0, 0.22, 0.85);
         for (const e of enemies) if (e.alive && Math.hypot(e.x-mx, e.z-mz) < 7.5) dealAbilityDamage(e, 145, 'METEOR');
         if (gameMode==='moba') {
-          if (mobaObjs.tower.alive && Math.hypot(mobaObjs.tower.x-mx, mobaObjs.tower.z-mz) < 7.5) { mobaObjs.tower.hp = Math.max(0, mobaObjs.tower.hp - 120); mobaObjs.tower.hitFlash = 0.2; }
+          if (mobaObjs.tower.alive && Math.hypot(mobaObjs.tower.x-mx, mobaObjs.tower.z-mz) < 7.5) {
+            mobaObjs.tower.hp = Math.max(0, mobaObjs.tower.hp - 120); mobaObjs.tower.hitFlash = 0.2;
+            if (mobaObjs.tower.hp <= 0) { mobaObjs.tower.alive = false; gainXP(200, 180, 'TOWER DOWN!'); addKillFeed('YOU','OUTER TOWER','METEOR',false,false); toast('SHIELD DOWN! ENEMY CORE VULNERABLE!'); }
+          }
         }
         toast('METEOR STRIKE!');
         break;
@@ -2167,6 +2183,28 @@
   // =========================================================================
   function buildBuyGrid() {
     const g=document.getElementById('buy-grid'); g.innerHTML='';
+    if (gameMode === 'moba') {
+      const items = [
+        { key:'dmg', name:'POWER BLADE', cat:`UPGRADE (${player.gold} G)`, cost:150, desc:`+12% DMG (x${player.itemDmg||0})`, buy:()=>{ player.itemDmg=(player.itemDmg||0)+1; toast('POWER BLADE! +12% DMG'); } },
+        { key:'hp',  name:'TITAN VEST',  cat:`UPGRADE (${player.gold} G)`, cost:150, desc:`+30 HP / +15 SHD (x${player.itemHp||0})`, buy:()=>{ player.itemHp=(player.itemHp||0)+1; player.maxHp+=30; player.maxShield+=15; player.hp=Math.min(player.maxHp,player.hp+30); player.shield=Math.min(player.maxShield,player.shield+15); toast('TITAN VEST! +MAX HP/SHD'); } },
+        { key:'spd', name:'HASTE BOOTS', cat:`UPGRADE (${player.gold} G)`, cost:150, desc:`+10% SPD & CDR (x${player.itemSpd||0}/3)`, max:3, buy:()=>{ player.itemSpd=(player.itemSpd||0)+1; toast('HASTE BOOTS! +SPD/CDR'); } }
+      ];
+      items.forEach(it=>{
+        const cur = it.key==='spd' ? (player.itemSpd||0) : 0;
+        const maxed = it.max && cur >= it.max;
+        const canAfford = player.gold >= it.cost && !maxed;
+        const d = document.createElement('div');
+        d.className = 'wep-card' + (canAfford ? ' equipped' : '');
+        d.style.opacity = canAfford ? '1' : '0.58';
+        d.innerHTML = `<div class="wep-cat" style="color:var(--val-gold)">${it.cat}</div><div class="wep-name">${it.name}</div><div class="wep-stats"><b>${maxed?'MAXED':it.cost+' G'}</b><br/>${it.desc}</div>`;
+        d.addEventListener('click', ()=>{
+          if (maxed) { toast('ITEM MAXED'); return; }
+          if (player.gold < it.cost) { toast(`NEED ${it.cost} G`); return; }
+          player.gold -= it.cost; it.buy(); SFX.playUltActivate(); buildBuyGrid(); updateHUD();
+        });
+        g.appendChild(d);
+      });
+    }
     ['vandal','phantom','operator','ghost','knife'].forEach(id=>{
       const w=WEAPONS[id], d=document.createElement('div'); d.className='wep-card'+(player.weaponId===id?' equipped':'');
       d.innerHTML=`<div class="wep-cat">${w.cat}</div><div class="wep-name">${w.name}</div><div class="wep-stats">HS: <b>${w.dmgHead}</b> &nbsp; BODY: <b>${w.dmgBody}</b><br/>MAG: <b>${w.melee?'∞':w.mag}</b> &nbsp; ${w.auto?'AUTO':'SEMI'}</div>`;
@@ -2400,7 +2438,8 @@
       player.strafeTilt += ((-ix*0.045) - player.strafeTilt) * Math.min(1, dt*10);
 
       const w=WEAPONS[player.weaponId];
-      const baseSpeed=(player.crouch?3.4:(keys['ShiftLeft']?4.2:6.7))*w.speedMul*((player.surgeT>0||player.overlockT>0)?1.32:1.0);
+      const spdBoost = (1 + (player.itemSpd||0) * 0.10) * (player.bossBuffT>0?1.15:1.0) * ((player.surgeT>0||player.overlockT>0)?1.32:1.0);
+      const baseSpeed=(player.crouch?3.4:(keys['ShiftLeft']?4.2:6.7))*w.speedMul*spdBoost;
       const sy=Math.sin(player.yaw), cy=Math.cos(player.yaw);
       if(player.dashActive>0){ player.dashActive-=dt; player.vx=player.dashDirX*19.5; player.vz=player.dashDirZ*19.5; }
       else {
@@ -2456,9 +2495,19 @@
     if (gameMode==='moba') {
       const tw = mobaObjs.tower; tw.hitFlash = Math.max(0, tw.hitFlash - dt);
       mobaObjs.enemyCore.hitFlash = Math.max(0, mobaObjs.enemyCore.hitFlash - dt);
+      // Base Fountain Healing near Ally Core!
+      if (player.alive && Math.hypot(player.x - mobaObjs.allyCore.x, player.z - mobaObjs.allyCore.z) < 5.5) {
+        if (player.hp < player.maxHp || player.shield < player.maxShield) {
+          player.hp = Math.min(player.maxHp, player.hp + 24 * dt);
+          player.shield = Math.min(player.maxShield, player.shield + 18 * dt);
+          if (Math.random() < dt * 5) spawnParticles(player.x, player.y + 0.8, player.z, [0, 0.96, 0.83], 1, 2.2, 0.06, 0.35);
+          if (Date.now() - (player._fntHint || 0) > 3500) { player._fntHint = Date.now(); toast('FOUNTAIN HEALING'); }
+        }
+      }
       if (tw.alive && player.alive) {
         const td = Math.hypot(player.x - tw.x, player.z - tw.z);
         if (td < 12.0) {
+          if (Date.now() - (player._twWarn || 0) > 4000) { player._twWarn = Date.now(); toast('TOWER AGGRO — RETREAT!'); }
           tw.shootCD -= dt;
           if (tw.shootCD <= 0) {
             tw.shootCD = 1.15;
@@ -2467,7 +2516,8 @@
             const dmg = 18;
             if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.6));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg;
             player.dmgFlash = 0.72;
-            if(player.hp<=0){ scoreEnemy++; addKillFeed('OUTER TOWER','YOU','LASER',false,true); triggerPlayerDeath('OUTER TOWER','LASER',false,2.4); }
+            const resp = Math.min(4.5, 2.0 + (player.level - 1) * 0.25);
+            if(player.hp<=0){ scoreEnemy++; addKillFeed('OUTER TOWER','YOU','LASER',false,true); triggerPlayerDeath('OUTER TOWER','LASER',false,resp); }
           }
         }
       }
@@ -2491,7 +2541,14 @@
       if(pr.life<=0){
         if(pr.type==='smoke'){ smokes.push({x:pr.x,y:1.65,z:pr.z,r:pr.toxic?4.3:3.6,life:8.5,maxLife:8.5,toxic:!!pr.toxic}); SFX.playSmokePop(); spawnParticles(pr.x,1.4,pr.z,pr.toxic?[0.18,0.95,0.48]:[0,0.96,0.83],14,5.5,0.14,0.5); if(gameMode==='mp') mpSend({type:'ability',kind:'smoke',x:pr.x,y:1.65,z:pr.z}); }
         else if(pr.type==='venom'){ hazards.push({x:pr.x,z:pr.z,r:4.5,life:6.5,dps:26,color:[0.18,0.95,0.48]}); SFX.playSmokePop(); spawnParticles(pr.x,0.4,pr.z,[0.18,0.95,0.48],18,5.8,0.12,0.55); }
-        else if(pr.type==='fireball'){ SFX.playShot('op'); spawnParticles(pr.x,pr.y,pr.z,[1,0.45,0.12],24,8.5,0.18,0.55); for(const e of enemies) if(e.alive && Math.hypot(e.x-pr.x,e.z-pr.z)<5.5) dealAbilityDamage(e,75,'FIREBALL'); if(gameMode==='moba'&&mobaObjs.tower.alive&&Math.hypot(mobaObjs.tower.x-pr.x,mobaObjs.tower.z-pr.z)<5.5){mobaObjs.tower.hp=Math.max(0,mobaObjs.tower.hp-65);mobaObjs.tower.hitFlash=0.16;} }
+        else if(pr.type==='fireball'){
+          SFX.playShot('op'); spawnParticles(pr.x,pr.y,pr.z,[1,0.45,0.12],24,8.5,0.18,0.55);
+          for(const e of enemies) if(e.alive && Math.hypot(e.x-pr.x,e.z-pr.z)<5.5) dealAbilityDamage(e,75,'FIREBALL');
+          if(gameMode==='moba'&&mobaObjs.tower.alive&&Math.hypot(mobaObjs.tower.x-pr.x,mobaObjs.tower.z-pr.z)<5.5){
+            mobaObjs.tower.hp=Math.max(0,mobaObjs.tower.hp-65); mobaObjs.tower.hitFlash=0.16;
+            if(mobaObjs.tower.hp<=0){ mobaObjs.tower.alive=false; gainXP(200,180,'TOWER DOWN!'); addKillFeed('YOU','OUTER TOWER','FIREBALL',false,false); toast('SHIELD DOWN! ENEMY CORE VULNERABLE!'); }
+          }
+        }
         else { SFX.playFlash(); spawnParticles(pr.x,pr.y,pr.z,[1,0.88,0.25],20,7.5,0.14,0.4); if(gameMode==='mp') mpSend({type:'ability',kind:'flash',x:pr.x,y:pr.y,z:pr.z}); for(const e of enemies){ if(!e.alive)continue; const d=Math.hypot(e.x-pr.x,e.y+1.5-pr.y,e.z-pr.z); if(d<20&&rayWorld(pr.x,pr.y,pr.z,(e.x-pr.x)/d,(e.y+1.5-pr.y)/d,(e.z-pr.z)/d,d)>=d-0.5) e.blindT=3.2; } applyFlashToPlayer(pr.x, pr.y, pr.z, 20); }
         projectiles.splice(i,1);
       }
