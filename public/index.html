@@ -1487,21 +1487,46 @@
     alive:true, respawnTimer:0, respawnMax:2.2, deathAnimT:0, lastKiller:{name:'ENEMY',weapon:'VANDAL',isHS:false}
   };
   const enemies=[], smokes=[], hazards=[], projectiles=[], tracers=[], particles=[], shells=[];
-  const TOWER_KEYS = ['tower', 'towerW', 'towerE'];
+  const NORTH_TOWERS = ['tower', 'towerW', 'towerE'];
+  const SOUTH_TOWERS = ['allyTower', 'allyTowerW', 'allyTowerE'];
+  const TOWER_KEYS = [...NORTH_TOWERS, ...SOUTH_TOWERS];
+  const CORE_KEYS = ['enemyCore', 'allyCore'];
+  function isMobaLike() { return gameMode === 'moba' || gameMode === 'mp'; }
+  function myObjTeam() { return gameMode === 'mp' ? mp.myTeam : 'ally'; }
   function makeMobaObjs() {
     return {
-      tower:     { name:'OUTER TOWER',      x:0,   y:0, z:-8.0,  hp:680,  maxHp:680,  dmg:22, alive:true, shootCD:1.1, hitFlash:0 },
-      towerW:    { name:'WEST INNER TOWER', x:-16, y:0, z:-24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
-      towerE:    { name:'EAST INNER TOWER', x: 16, y:0, z:-24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
-      enemyCore: { name:'ENEMY CORE',       x:0,   y:0, z:-37.0, hp:1100, maxHp:1100, dmg:0,  alive:true, hitFlash:0 },
-      allyCore:  { name:'ALLY CORE',        x:0,   y:0, z: 37.0, hp:1100, maxHp:1100, dmg:0,  alive:true }
+      // NORTH (Enemy team — Red)
+      tower:      { name:'NORTH OUTER TOWER', team:'enemy', x:  0, y:0, z: -8.0, hp:680,  maxHp:680,  dmg:22, alive:true, shootCD:1.1, hitFlash:0 },
+      towerW:     { name:'NORTH WEST TOWER',  team:'enemy', x:-16, y:0, z:-24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
+      towerE:     { name:'NORTH EAST TOWER',  team:'enemy', x: 16, y:0, z:-24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
+      enemyCore:  { name:'NORTH NEXUS',       team:'enemy', x:  0, y:0, z:-37.0, hp:1100, maxHp:1100, dmg:0,  alive:true, hitFlash:0 },
+      // SOUTH (Ally team — Teal)
+      allyTower:  { name:'SOUTH OUTER TOWER', team:'ally',  x:  0, y:0, z:  8.0, hp:680,  maxHp:680,  dmg:22, alive:true, shootCD:1.1, hitFlash:0 },
+      allyTowerW: { name:'SOUTH WEST TOWER',  team:'ally',  x:-16, y:0, z: 24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
+      allyTowerE: { name:'SOUTH EAST TOWER',  team:'ally',  x: 16, y:0, z: 24.0, hp:780,  maxHp:780,  dmg:24, alive:true, shootCD:1.1, hitFlash:0 },
+      allyCore:   { name:'SOUTH NEXUS',       team:'ally',  x:  0, y:0, z: 37.0, hp:1100, maxHp:1100, dmg:0,  alive:true, hitFlash:0 },
     };
   }
-  function towersAliveCount() { return TOWER_KEYS.filter(k => mobaObjs[k] && mobaObjs[k].alive).length; }
+  function syncObjsFromServer(sObjs) {
+    if (!sObjs) return;
+    for (const k of Object.keys(sObjs)) {
+      if (mobaObjs[k] && sObjs[k]) {
+        mobaObjs[k].hp = sObjs[k].hp;
+        mobaObjs[k].maxHp = sObjs[k].maxHp || mobaObjs[k].maxHp;
+        mobaObjs[k].alive = sObjs[k].alive !== false;
+      }
+    }
+  }
+  function towersAliveCount(team = 'enemy') {
+    const arr = team === 'ally' ? SOUTH_TOWERS : NORTH_TOWERS;
+    return arr.filter(k => mobaObjs[k] && mobaObjs[k].alive).length;
+  }
   function isObjImmune(key) {
-    if (key === 'tower') return false;
+    if (key === 'tower' || key === 'allyTower') return false;
     if (key === 'towerW' || key === 'towerE') return !!(mobaObjs.tower && mobaObjs.tower.alive);
-    if (key === 'enemyCore') return towersAliveCount() > 0;
+    if (key === 'allyTowerW' || key === 'allyTowerE') return !!(mobaObjs.allyTower && mobaObjs.allyTower.alive);
+    if (key === 'enemyCore') return towersAliveCount('enemy') > 0;
+    if (key === 'allyCore') return towersAliveCount('ally') > 0;
     return false;
   }
   let mobaObjs = makeMobaObjs();
@@ -1517,7 +1542,7 @@
   }
   function cdMult() { return 1 + (player.level - 1) * 0.05 + (player.itemSpd || 0) * 0.10; }
   function gainXP(xp, gold = 0, label = '') {
-    if (gameMode !== 'moba') return;
+    if (!isMobaLike()) return;
     player.xp += xp; player.gold += gold;
     if (label) toast(`${label} +${xp} XP · +${gold} G`);
     while (player.level < 10 && player.xp >= player.xpNeed) {
@@ -1659,6 +1684,7 @@
         gameMode='mp';
         if (isReconnect && gameState==='play') { toast(`RECONNECTED TO ${mp.roomCode}`); }
         else { startGame(); toast(`ROOM ${mp.roomCode} READY (${1+mp.peers.size}/${mp.maxPlayers}) — SHARE LINK`); }
+        syncObjsFromServer(msg.objs);
         updateRoomPill();
         break;
       case 'peer_join':
@@ -1677,14 +1703,36 @@
       case 'kill_event':
         scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy;
         addKillFeed(msg.killerName, msg.victimName, msg.weapon, msg.isHS, msg.victimId===mp.myId);
-        if(msg.killerId===mp.myId){ totalKills++; if(msg.isHS) totalHS++; streakCount++; streakTimer=4.2; if(player.ultPoints<player.ultMax&&!player.ultActive) player.ultPoints++; if(player.weaponId==='blades') player.ammo.blades[0]=5; SFX.playKill(streakCount, msg.isHS); showKillBanner(streakCount,msg.isHS); }
+        if(msg.killerId===mp.myId){ totalKills++; if(msg.isHS) totalHS++; streakCount++; streakTimer=4.2; if(player.ultPoints<player.ultMax&&!player.ultActive) player.ultPoints++; if(player.weaponId==='blades') player.ammo.blades[0]=5; gainXP(120,100,''); SFX.playKill(streakCount, msg.isHS); showKillBanner(streakCount,msg.isHS); }
+        break;
+      case 'obj_update': {
+        const o = mobaObjs[msg.key];
+        if (o) {
+          o.hp = msg.hp; o.alive = msg.alive; o.hitFlash = 0.14;
+          if (msg.destroyed) {
+            spawnParticles(o.x, 2.2, o.z, o.team==='ally'?[0,0.96,0.83]:[1,0.45,0.18], 32, 9.5, 0.18, 0.85);
+            SFX.playUltActivate();
+            addKillFeed(msg.byName || 'PLAYER', o.name, msg.weapon || 'ATTACK', false, o.team === mp.myTeam);
+            if (msg.byId === mp.myId) gainXP(200, 180, `${o.name} DOWN!`);
+            if (msg.key === 'tower') toast('NORTH INNER TOWERS UNLOCKED!');
+            else if (msg.key === 'allyTower') toast('SOUTH INNER TOWERS UNLOCKED!');
+            else if (msg.key !== 'enemyCore' && msg.key !== 'allyCore' && towersAliveCount(o.team) === 0) {
+              toast(o.team === 'enemy' ? 'NORTH NEXUS VULNERABLE!' : 'SOUTH NEXUS VULNERABLE!');
+            }
+          }
+        }
+        break;
+      }
+      case 'match_win':
+        toast(`${msg.byName || 'PLAYER'} DESTROYED THE NEXUS!`);
+        endMatch(msg.winnerTeam === mp.myTeam);
         break;
       case 'ability':
         if(msg.kind==='smoke'){ smokes.push({x:msg.x,y:1.65,z:msg.z,r:3.6,life:8.5,maxLife:8.5}); SFX.playSmokePop(); }
         else if(msg.kind==='flash'){ SFX.playFlash(); spawnParticles(msg.x,msg.y,msg.z,[1,0.88,0.25],16,6,0.12,0.35); applyFlashToPlayer(msg.x, msg.y, msg.z, 20); }
         break;
       case 'spike': if(msg.action==='plant'){ spikeState.planted=true; spikeState.site=msg.site; spikeState.x=msg.x; spikeState.z=msg.z; spikeState.timer=35; SFX.playUltActivate(); } break;
-      case 'score_reset': scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy; break;
+      case 'score_reset': scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy; if(msg.objs) syncObjsFromServer(msg.objs); break;
     }
   }
 
@@ -1873,18 +1921,14 @@
       const tl=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,e.x-0.32*sc,e.y,e.z-0.28*sc,e.x+0.32*sc,e.y+0.55*sc,e.z+0.28*sc);
       if(tl!==null&&tl<hitDist){hitDist=tl;hitBot=e;hitPeer=null;hitObj=null;hitZone='leg';}
     }
-    if (gameMode==='moba') {
-      for (const tk of TOWER_KEYS) {
+    if (isMobaLike()) {
+      for (const tk of [...TOWER_KEYS, ...CORE_KEYS]) {
         const tw = mobaObjs[tk];
-        if (tw && tw.alive) {
-          const tt=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,tw.x-1.1,0,tw.z-1.1,tw.x+1.1,4.8,tw.z+1.1);
-          if(tt!==null&&tt<hitDist){hitDist=tt;hitObj=tk;hitBot=null;hitPeer=null;hitZone='body';}
-        }
-      }
-      const ec=mobaObjs.enemyCore;
-      if(ec.alive){
-        const tc=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,ec.x-1.6,0,ec.z-1.6,ec.x+1.6,4.4,ec.z+1.6);
-        if(tc!==null&&tc<hitDist){hitDist=tc;hitObj='enemyCore';hitBot=null;hitPeer=null;hitZone='body';}
+        if (!tw || !tw.alive) continue;
+        const isCore = tk === 'enemyCore' || tk === 'allyCore';
+        const hw = isCore ? 1.6 : 1.1, hh = isCore ? 4.4 : 4.8;
+        const tt = rayAABB(eye.x, eye.y, eye.z, ndx, ndy, ndz, tw.x-hw, 0, tw.z-hw, tw.x+hw, hh, tw.z+hw);
+        if (tt !== null && tt < hitDist) { hitDist = tt; hitObj = tk; hitBot = null; hitPeer = null; hitZone = 'body'; }
       }
     }
     if (gameMode==='mp') {
@@ -1914,34 +1958,41 @@
     }
     if (hitObj) {
       const obj = mobaObjs[hitObj];
-      if (isObjImmune(hitObj)) {
+      if (obj.team === myObjTeam()) {
+        if (Date.now() - (player._ownHint || 0) > 2200) { player._ownHint = Date.now(); toast('YOUR TEAM OBJECTIVE'); }
+      } else if (isObjImmune(hitObj)) {
         showDmgPopup(hx, hy + 0.25, hz, 'IMMUNE', false);
         spawnParticles(hx, hy, hz, [0.45, 0.72, 1.0], 6, 3.8, 0.08, 0.28);
         if (Date.now() - (player._coreHint || 0) > 2200) {
           player._coreHint = Date.now();
-          toast(hitObj==='enemyCore' ? `DESTROY ALL ${towersAliveCount()} TOWER(S) FIRST!` : 'DESTROY OUTER TOWER FIRST!');
+          toast((hitObj==='enemyCore'||hitObj==='allyCore') ? `DESTROY ALL ${towersAliveCount(obj.team)} TOWER(S) FIRST!` : 'DESTROY OUTER TOWER FIRST!');
         }
       } else if (hitDist > 34) {
         showDmgPopup(hx, hy + 0.25, hz, 'TOO FAR', false);
         if (Date.now() - (player._rngHint || 0) > 2200) { player._rngHint = Date.now(); toast('MOVE CLOSER (<34m) TO DAMAGE'); }
       } else if (obj.alive) {
         const dmg = Math.round((isHeavy ? w.dmgHeavyBody : w.dmgBody) * dmgMult());
-        obj.hp -= dmg; obj.hitFlash = 0.14;
+        obj.hitFlash = 0.14;
         SFX.playHit(false); triggerHitmarker(false); showDmgPopup(hx, hy + 0.2, hz, dmg, false);
         spawnParticles(hx, hy, hz, [1, 0.55, 0.2], 7, 4.5, 0.08, 0.32);
-        if (obj.hp <= 0 && obj.alive) {
-          obj.alive = false; obj.hp = 0;
-          spawnParticles(obj.x, 2.2, obj.z, [1, 0.45, 0.18], 32, 9.5, 0.18, 0.85);
-          SFX.playUltActivate();
-          if (hitObj === 'enemyCore') {
-            scoreAlly += 10; addKillFeed('YOU', 'ENEMY CORE', w.name, true, false); endMatch(true);
-          } else {
-            gainXP(200, 180, `${obj.name} DOWN!`);
-            addKillFeed('YOU', obj.name, w.name, false, false);
-            if (hitObj === 'tower') { toast('INNER TOWERS UNLOCKED!'); }
-            else if (towersAliveCount() === 0) {
-              spawnParticles(mobaObjs.enemyCore.x, 2.4, mobaObjs.enemyCore.z, [0.45, 0.82, 1.0], 28, 9.0, 0.18, 0.85);
-              toast('ALL TOWERS DOWN! ENEMY CORE VULNERABLE!');
+        if (gameMode === 'mp') {
+          mpSend({ type:'obj_hit', key:hitObj, dmg, weapon:w.name });
+        } else {
+          obj.hp -= dmg;
+          if (obj.hp <= 0 && obj.alive) {
+            obj.alive = false; obj.hp = 0;
+            spawnParticles(obj.x, 2.2, obj.z, [1, 0.45, 0.18], 32, 9.5, 0.18, 0.85);
+            SFX.playUltActivate();
+            if (hitObj === 'enemyCore') {
+              scoreAlly += 10; addKillFeed('YOU', obj.name, w.name, true, false); endMatch(true);
+            } else {
+              gainXP(200, 180, `${obj.name} DOWN!`);
+              addKillFeed('YOU', obj.name, w.name, false, false);
+              if (hitObj === 'tower') toast('NORTH INNER TOWERS UNLOCKED!');
+              else if (towersAliveCount('enemy') === 0) {
+                spawnParticles(mobaObjs.enemyCore.x, 2.4, mobaObjs.enemyCore.z, [0.45, 0.82, 1.0], 28, 9.0, 0.18, 0.85);
+                toast('ALL TOWERS DOWN! NORTH NEXUS VULNERABLE!');
+              }
             }
           }
         }
@@ -2269,7 +2320,7 @@
   // =========================================================================
   function buildBuyGrid() {
     const g=document.getElementById('buy-grid'); g.innerHTML='';
-    if (gameMode === 'moba') {
+    if (isMobaLike()) {
       const items = [
         { key:'dmg', name:'POWER BLADE', cat:`UPGRADE (${player.gold} G)`, cost:150, desc:`+12% DMG (x${player.itemDmg||0})`, buy:()=>{ player.itemDmg=(player.itemDmg||0)+1; toast('POWER BLADE! +12% DMG'); } },
         { key:'hp',  name:'TITAN VEST',  cat:`UPGRADE (${player.gold} G)`, cost:150, desc:`+30 HP / +15 SHD (x${player.itemHp||0})`, buy:()=>{ player.itemHp=(player.itemHp||0)+1; player.maxHp+=30; player.maxShield+=15; player.hp=Math.min(player.maxHp,player.hp+30); player.shield=Math.min(player.maxShield,player.shield+15); toast('TITAN VEST! +MAX HP/SHD'); } },
@@ -2359,7 +2410,7 @@
     resetEntities(); syncAgentKitUI();
     document.getElementById('start-screen').style.display='none'; document.getElementById('end-screen').style.display='none';
     document.getElementById('hud').style.display='block';
-    document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?'MULTIPLAYER':(gameMode==='range'?'THE RANGE':(gameMode==='moba'?'MOBA ARENA':'SKIRMISH'));
+    document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?'MP MOBA · 5V5':(gameMode==='range'?'THE RANGE':(gameMode==='moba'?'MOBA ARENA':'SKIRMISH'));
     document.getElementById('room-pill').style.display=gameMode==='mp'?'flex':'none';
     document.getElementById('room-pill-text').textContent=`ROOM: ${mp.roomCode||'----'}`;
     document.getElementById('btn-team').style.display=gameMode==='mp'?'inline-block':'none';
@@ -2469,17 +2520,20 @@
     updateAbilityCD('ab-e', 'cd-e', 'cdn-e', player.smokeCharges, kit.e.max, player.smokeRecharge, kit.e.cd);
     updateAbilityCD('ab-c', 'cd-c', 'cdn-c', player.flashCharges, kit.c.max, player.flashRecharge, kit.c.cd);
     document.getElementById('ab-x').className='ab-btn '+(player.ultActive?'active':(player.ultPoints>=player.ultMax?'ult-ready':'empty'));
-    const isMoba = gameMode === 'moba';
+    const isMoba = isMobaLike();
     document.getElementById('moba-bar').style.display = isMoba ? 'flex' : 'none';
     document.getElementById('moba-obj-bar').style.display = isMoba ? 'flex' : 'none';
     if (isMoba) {
       document.getElementById('lvl-val').textContent = `LVL ${player.level}`;
       document.getElementById('xp-fill').style.width = `${Math.min(100, (player.xp / Math.max(1, player.xpNeed)) * 100)}%`;
       document.getElementById('gold-val').textContent = `${player.gold} G`;
-      const totHp = TOWER_KEYS.reduce((s,k)=>s+(mobaObjs[k].alive?mobaObjs[k].hp:0),0);
-      const totMax = TOWER_KEYS.reduce((s,k)=>s+mobaObjs[k].maxHp,0);
+      const targetTeam = myObjTeam() === 'ally' ? 'enemy' : 'ally';
+      const tList = targetTeam === 'ally' ? SOUTH_TOWERS : NORTH_TOWERS;
+      const tCore = targetTeam === 'ally' ? mobaObjs.allyCore : mobaObjs.enemyCore;
+      const totHp = tList.reduce((s,k)=>s+(mobaObjs[k].alive?mobaObjs[k].hp:0),0);
+      const totMax = tList.reduce((s,k)=>s+mobaObjs[k].maxHp,0);
       document.getElementById('obj-tower-fill').style.width = `${Math.max(0, (totHp / totMax) * 100)}%`;
-      document.getElementById('obj-core-fill').style.width = `${Math.max(0, (mobaObjs.enemyCore.hp / mobaObjs.enemyCore.maxHp) * 100)}%`;
+      document.getElementById('obj-core-fill').style.width = `${Math.max(0, (tCore.hp / tCore.maxHp) * 100)}%`;
     }
     const bt = document.getElementById('buff-tag');
     if (player.bossBuffT > 0) { bt.style.display='block'; bt.textContent=`BOSS BUFF +25% DMG (${Math.ceil(player.bossBuffT)}s)`; }
@@ -2580,10 +2634,12 @@
 
     const promptEl=document.getElementById('interact-prompt'), bannerEl=document.getElementById('spike-banner');
     promptEl.style.display='none';
-    if (gameMode==='moba') {
+    if (isMobaLike()) {
       mobaObjs.enemyCore.hitFlash = Math.max(0, mobaObjs.enemyCore.hitFlash - dt);
-      // Base Fountain Healing near Ally Core!
-      if (player.alive && Math.hypot(player.x - mobaObjs.allyCore.x, player.z - mobaObjs.allyCore.z) < 7.0) {
+      mobaObjs.allyCore.hitFlash = Math.max(0, mobaObjs.allyCore.hitFlash - dt);
+      // Base Fountain Healing near YOUR OWN team's Nexus!
+      const myCore = myObjTeam() === 'ally' ? mobaObjs.allyCore : mobaObjs.enemyCore;
+      if (player.alive && Math.hypot(player.x - myCore.x, player.z - myCore.z) < 7.0) {
         if (player.hp < player.maxHp || player.shield < player.maxShield) {
           player.hp = Math.min(player.maxHp, player.hp + 24 * dt);
           player.shield = Math.min(player.maxShield, player.shield + 18 * dt);
@@ -2594,7 +2650,7 @@
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
         tw.hitFlash = Math.max(0, tw.hitFlash - dt);
-        if (tw.alive && player.alive) {
+        if (tw.alive && player.alive && tw.team !== myObjTeam()) {
           const td = Math.hypot(player.x - tw.x, player.z - tw.z);
           if (td < 13.0) {
             if (Date.now() - (player._twWarn || 0) > 4000) { player._twWarn = Date.now(); toast('TOWER AGGRO — RETREAT!'); }
@@ -2602,7 +2658,7 @@
             if (tw.shootCD <= 0) {
               tw.shootCD = 1.1;
               SFX.playShot('op');
-              tracers.push({ x0:tw.x, y0:4.2, z0:tw.z, x1:player.x, y1:player.y+1.2, z1:player.z, life:0.16, color:[1,0.22,0.26] });
+              tracers.push({ x0:tw.x, y0:4.2, z0:tw.z, x1:player.x, y1:player.y+1.2, z1:player.z, life:0.16, color:tw.team==='ally'?[0,0.96,0.83]:[1,0.22,0.26] });
               const dmg = tw.dmg || 22;
               if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.6));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg;
               player.dmgFlash = 0.72;
@@ -2613,7 +2669,7 @@
         }
       }
       const hasBoss = enemies.some(e => e.alive && e.kind === 'boss');
-      if (!hasBoss) {
+      if (gameMode === 'moba' && !hasBoss) {
         bossTimer -= dt;
         if (bossTimer <= 0) {
           enemies.push(spawnEnemy(100 + Math.floor(Math.random()*90), { x:0, z:0 }, 'boss'));
@@ -3326,12 +3382,21 @@
     const cw = canvas.clientWidth, ch = canvas.clientHeight, list = [];
     // Never show opponent HP bars — only show name tag for special targets (or range bots)
     for (const e of enemies) if (e.alive && (gameMode==='range' || (gameMode==='moba' && (e.kind==='boss'||e.kind==='brute')))) list.push({ e, isAlly:false, col:e.kind==='boss'?'#FFD65A':'#F97316', showBar:false });
-    if (gameMode==='moba') {
+    if (isMobaLike()) {
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
-        if (tw.alive) list.push({ e:{ name:isObjImmune(tk)?`${tw.name} (SHIELD)`:tw.name, x:tw.x, y:3.2, z:tw.z, hp:tw.hp, maxHp:tw.maxHp }, isAlly:false, col:isObjImmune(tk)?'#60A5FA':'#FF4655', showBar:true });
+        if (!tw.alive) continue;
+        const locked = isObjImmune(tk);
+        const col = locked ? '#60A5FA' : (tw.team === 'ally' ? '#00F5D4' : '#FF4655');
+        list.push({ e:{ name:locked?`${tw.name} (SHIELD)`:tw.name, x:tw.x, y:3.2, z:tw.z, hp:tw.hp, maxHp:tw.maxHp }, isAlly:tw.team===myObjTeam(), col, showBar:true });
       }
-      if (mobaObjs.enemyCore.alive) list.push({ e:{ name:isObjImmune('enemyCore')?'CORE (SHIELDED)':'ENEMY CORE', x:mobaObjs.enemyCore.x, y:2.9, z:mobaObjs.enemyCore.z, hp:mobaObjs.enemyCore.hp, maxHp:mobaObjs.enemyCore.maxHp }, isAlly:false, col:'#FFB703', showBar:true });
+      for (const ck of CORE_KEYS) {
+        const cr = mobaObjs[ck];
+        if (!cr.alive) continue;
+        const locked = isObjImmune(ck);
+        const col = locked ? '#60A5FA' : (cr.team === 'ally' ? '#00F5D4' : '#FFB703');
+        list.push({ e:{ name:locked?`${cr.name} (SHIELD)`:cr.name, x:cr.x, y:2.9, z:cr.z, hp:cr.hp, maxHp:cr.maxHp }, isAlly:cr.team===myObjTeam(), col, showBar:true });
+      }
     }
     if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) {
       const ally = pr.team === mp.myTeam;
@@ -3356,7 +3421,7 @@
     const mc=document.getElementById('minimap-canvas'), ctx=mc.getContext('2d'), S=mc.width, sc=S/(MAP_HALF*2);
     const mx=x=>(x+MAP_HALF)*sc, my=z=>(z+MAP_HALF)*sc;
     ctx.clearRect(0,0,S,S); ctx.fillStyle='rgba(18,28,38,0.9)'; ctx.fillRect(0,0,S,S);
-    if (gameMode==='moba') {
+    if (isMobaLike()) {
       for (const r of LANE_ROADS) {
         ctx.fillStyle = r.zone==='west' ? 'rgba(34,197,94,0.30)'
           : r.zone==='mid' ? 'rgba(255,196,46,0.28)'
@@ -3373,10 +3438,10 @@
       ctx.fillStyle='#FB923C'; ctx.fillText('E', mx(27.5)-4, my(0)-8);
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
-        if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':'#FF4655'; ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
+        if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':(tw.team==='ally'?'#00F5D4':'#FF4655'); ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
       }
       if (mobaObjs.enemyCore.alive) { ctx.fillStyle='#FFB703'; ctx.beginPath(); ctx.arc(mx(mobaObjs.enemyCore.x),my(mobaObjs.enemyCore.z),7,0,Math.PI*2); ctx.fill(); }
-      ctx.fillStyle='#00F5D4'; ctx.beginPath(); ctx.arc(mx(mobaObjs.allyCore.x),my(mobaObjs.allyCore.z),6.5,0,Math.PI*2); ctx.fill();
+      if (mobaObjs.allyCore.alive) { ctx.fillStyle='#00F5D4'; ctx.beginPath(); ctx.arc(mx(mobaObjs.allyCore.x),my(mobaObjs.allyCore.z),7,0,Math.PI*2); ctx.fill(); }
       // Live Zone Name Callout under Minimap!
       const lbl = document.getElementById('minimap-label');
       if (lbl) {
@@ -3485,39 +3550,38 @@
       return;
     }
 
-    if (gameMode==='moba') {
+    if (isMobaLike()) {
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
         if (!tw.alive) continue;
         const locked = isObjImmune(tk);
+        const tCol = tw.team === 'ally' ? [0.0, 0.96, 0.83] : [1.0, 0.24, 0.28];
+        const rimC = locked ? [0.4, 0.7, 1.0] : tCol;
         const baseM=M4.create(); M4.translate(baseM,tw.x,1.7,tw.z); M4.scale(baseM,1.45,3.4,1.45);
-        drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:[0.24,0.20,0.26], TEX.slateWall, 0.15, 0.55, locked?[0.4,0.7,1]:[1,0.25,0.3], 0.4);
+        drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.14,0.24,0.28]:[0.24,0.20,0.26]), TEX.slateWall, 0.15, 0.55, rimC, 0.4);
         const capM=M4.create(); M4.translate(capM,tw.x,3.85,tw.z); M4.scale(capM,1.75,0.95,1.75);
-        drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:[0.16,0.12,0.18], null, 0.25, 0.7, locked?[0.4,0.7,1]:[1,0.25,0.3], 0.6);
+        drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.10,0.18,0.22]:[0.16,0.12,0.18]), null, 0.25, 0.7, rimC, 0.6);
         const orbM=M4.create(); M4.translate(orbM,tw.x,4.65+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.56,0.56,0.56);
-        drawMesh(SPHERE, orbM, locked?[0.45,0.72,1.0]:[1,0.24,0.28], null, 1.0, 0.6, [1,0.8,0.4], 0.9);
+        drawMesh(SPHERE, orbM, locked?[0.45,0.72,1.0]:tCol, null, 1.0, 0.6, [1,1,0.6], 0.9);
         if (locked) {
           const shM=M4.create(); M4.translate(shM,tw.x,2.6,tw.z); M4.scale(shM,2.1,2.8,2.1);
           drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.24], null, 0.85, 0.3, [0.6,0.85,1], 0.4);
         }
       }
-      const ec = mobaObjs.enemyCore;
-      if (ec.alive) {
-        const coreLocked = isObjImmune('enemyCore');
-        const cBase=M4.create(); M4.translate(cBase,ec.x,0.6,ec.z); M4.scale(cBase,3.0,1.2,3.0);
-        drawMesh(CYL_TUBE, cBase, ec.hitFlash>0?[1,1,1]:[0.16,0.14,0.20], TEX.slateWall, 0.12, 0.5, [1,0.4,0.2], 0.4);
-        const crystal=M4.create(); M4.translate(crystal,ec.x,2.7+Math.sin(animTime*3)*0.18,ec.z); M4.rotateY(crystal,animTime*1.2); M4.scale(crystal,1.45,2.4,1.45);
-        drawMesh(UNIT_BOX, crystal, coreLocked?[0.65,0.35,0.95]:[1,0.28,0.32], null, 0.92, 0.75, [1,0.84,0.25], 0.9);
-        if (coreLocked) {
-          const shM=M4.create(); M4.translate(shM,ec.x,2.4,ec.z); M4.scale(shM,2.5,2.7,2.5);
+      for (const ck of CORE_KEYS) {
+        const cr = mobaObjs[ck];
+        if (!cr.alive) continue;
+        const locked = isObjImmune(ck);
+        const isAllyC = cr.team === 'ally';
+        const cBase=M4.create(); M4.translate(cBase,cr.x,0.6,cr.z); M4.scale(cBase,3.0,1.2,3.0);
+        drawMesh(CYL_TUBE, cBase, cr.hitFlash>0?[1,1,1]:(isAllyC?[0.12,0.22,0.28]:[0.16,0.14,0.20]), TEX.slateWall, 0.12, 0.5, isAllyC?[0,0.96,0.83]:[1,0.4,0.2], 0.4);
+        const cry=M4.create(); M4.translate(cry,cr.x,2.7+Math.sin(animTime*3)*0.18,cr.z); M4.rotateY(cry,isAllyC?-animTime*1.1:animTime*1.2); M4.scale(cry,1.45,2.4,1.45);
+        drawMesh(UNIT_BOX, cry, isAllyC?[0,0.96,0.83]:(locked?[0.65,0.35,0.95]:[1,0.28,0.32]), null, 0.92, 0.75, isAllyC?[0.7,1,1]:[1,0.84,0.25], 0.9);
+        if (locked) {
+          const shM=M4.create(); M4.translate(shM,cr.x,2.4,cr.z); M4.scale(shM,2.5,2.7,2.5);
           drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.26], null, 0.85, 0.3, [0.6,0.85,1], 0.4);
         }
       }
-      const ac = mobaObjs.allyCore;
-      const aBase=M4.create(); M4.translate(aBase,ac.x,0.6,ac.z); M4.scale(aBase,2.6,1.2,2.6);
-      drawMesh(CYL_TUBE, aBase, [0.12,0.22,0.28], TEX.slateWall, 0.12, 0.5, [0,0.96,0.83], 0.4);
-      const aCry=M4.create(); M4.translate(aCry,ac.x,2.5+Math.sin(animTime*3)*0.15,ac.z); M4.rotateY(aCry,-animTime*1.1); M4.scale(aCry,1.2,2.0,1.2);
-      drawMesh(UNIT_BOX, aCry, [0,0.96,0.83], null, 0.92, 0.75, [0.7,1,1], 0.9);
     }
 
     for (const hz of hazards) {

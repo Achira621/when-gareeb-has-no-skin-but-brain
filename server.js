@@ -71,11 +71,32 @@ function makeCode() {
   return rooms.has(code) ? makeCode() : code;
 }
 
+function makeRoomObjs() {
+  return {
+    tower:      { name:'NORTH OUTER TOWER', team:'enemy', hp:680,  maxHp:680,  alive:true },
+    towerW:     { name:'NORTH WEST TOWER',  team:'enemy', hp:780,  maxHp:780,  alive:true },
+    towerE:     { name:'NORTH EAST TOWER',  team:'enemy', hp:780,  maxHp:780,  alive:true },
+    enemyCore:  { name:'NORTH NEXUS',       team:'enemy', hp:1100, maxHp:1100, alive:true },
+    allyTower:  { name:'SOUTH OUTER TOWER', team:'ally',  hp:680,  maxHp:680,  alive:true },
+    allyTowerW: { name:'SOUTH WEST TOWER',  team:'ally',  hp:780,  maxHp:780,  alive:true },
+    allyTowerE: { name:'SOUTH EAST TOWER',  team:'ally',  hp:780,  maxHp:780,  alive:true },
+    allyCore:   { name:'SOUTH NEXUS',       team:'ally',  hp:1100, maxHp:1100, alive:true },
+  };
+}
+function isServerObjImmune(objs, key) {
+  if (key === 'tower' || key === 'allyTower') return false;
+  if (key === 'towerW' || key === 'towerE') return !!(objs.tower && objs.tower.alive);
+  if (key === 'allyTowerW' || key === 'allyTowerE') return !!(objs.allyTower && objs.allyTower.alive);
+  if (key === 'enemyCore') return !!(objs.tower.alive || objs.towerW.alive || objs.towerE.alive);
+  if (key === 'allyCore') return !!(objs.allyTower.alive || objs.allyTowerW.alive || objs.allyTowerE.alive);
+  return true;
+}
+
 function getRoom(code) {
   const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (!c) return null;
   if (!rooms.has(c)) {
-    rooms.set(c, { code: c, clients: new Map(), score: { ally: 0, enemy: 0 }, createdAt: Date.now() });
+    rooms.set(c, { code: c, clients: new Map(), score: { ally: 0, enemy: 0 }, objs: makeRoomObjs(), createdAt: Date.now() });
   }
   return rooms.get(c);
 }
@@ -176,6 +197,7 @@ wss.on('connection', (ws) => {
           maxPlayers: MAX_ROOM_PLAYERS,
           count: room.clients.size,
           score: room.score,
+          objs: room.objs,
           players: roomRoster(room),
         });
         broadcast(room, {
@@ -299,11 +321,42 @@ wss.on('connection', (ws) => {
         break;
       }
 
+      case 'obj_hit': {
+        if (!client.room || !msg.key) return;
+        const objs = client.room.objs;
+        const o = objs && objs[msg.key];
+        if (!o || !o.alive) return;
+        if (o.team === client.team) return; // Cannot damage own team's towers/nexus
+        if (isServerObjImmune(objs, msg.key)) return; // Strict immunity order
+        const dmg = Math.max(1, Math.min(400, Number(msg.dmg) || 0));
+        o.hp = Math.max(0, o.hp - dmg);
+        const destroyed = o.hp <= 0;
+        if (destroyed) o.alive = false;
+        broadcast(client.room, {
+          type: 'obj_update',
+          key: msg.key,
+          hp: o.hp,
+          alive: o.alive,
+          destroyed,
+          byId: client.id,
+          byName: client.name,
+          weapon: String(msg.weapon || 'VANDAL').slice(0, 16),
+        });
+        if (destroyed && (msg.key === 'enemyCore' || msg.key === 'allyCore')) {
+          const winnerTeam = msg.key === 'enemyCore' ? 'ally' : 'enemy';
+          broadcast(client.room, { type: 'match_win', winnerTeam, byName: client.name });
+          // Reset room objectives for instant rematch!
+          client.room.objs = makeRoomObjs();
+        }
+        break;
+      }
+
       case 'reset_score': {
         if (!client.room) return;
         client.room.score = { ally: 0, enemy: 0 };
+        client.room.objs = makeRoomObjs();
         for (const c of client.room.clients.values()) { c.kills = 0; c.deaths = 0; }
-        broadcast(client.room, { type: 'score_reset', score: client.room.score });
+        broadcast(client.room, { type: 'score_reset', score: client.room.score, objs: client.room.objs });
         break;
       }
 
