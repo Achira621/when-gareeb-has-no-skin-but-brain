@@ -60,6 +60,7 @@ const server = http.createServer((req, res) => {
 // REAL-TIME MULTIPLAYER ROOM HUB (WebSocket)
 // =========================================================================
 const wss = new WebSocketServer({ server, path: '/ws' });
+const MAX_ROOM_PLAYERS = 10; // 5v5 per room
 const rooms = new Map(); // code -> { code, clients: Map<id, client>, score: {ally, enemy}, createdAt }
 let nextClientId = 1;
 
@@ -115,7 +116,7 @@ function removeClient(client) {
   if (!client.room) return;
   const room = client.room;
   room.clients.delete(client.id);
-  broadcast(room, { type: 'leave', id: client.id, name: client.name });
+  broadcast(room, { type: 'leave', id: client.id, name: client.name, count: room.clients.size });
   client.room = null;
   if (room.clients.size === 0) {
     rooms.delete(room.code);
@@ -123,6 +124,8 @@ function removeClient(client) {
 }
 
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   const client = {
     id: 'p' + (nextClientId++),
     ws,
@@ -132,10 +135,11 @@ wss.on('connection', (ws) => {
     agent: 'kestrel',
     kills: 0,
     deaths: 0,
-    state: { x: 0, y: 0, z: 22, yaw: 0, pitch: 0, hp: 100, shield: 50, weapon: 'vandal', crouch: false, alive: true, speed: 0 },
+    state: { x: 0, y: 0, z: 22, yaw: 0, pitch: 0, hp: 100, shield: 50, weapon: 'vandal', skin: 'default', crouch: false, alive: true, speed: 0 },
   };
 
   ws.on('message', (buf) => {
+    ws.isAlive = true;
     let msg;
     try { msg = JSON.parse(buf.toString()); } catch (_) { return; }
 
@@ -145,10 +149,14 @@ wss.on('connection', (ws) => {
         const code = msg.create ? makeCode() : (msg.code || makeCode());
         const room = getRoom(code);
         if (!room) return;
+        if (room.clients.size >= MAX_ROOM_PLAYERS) {
+          safeSend(ws, { type: 'error', message: `Room ${room.code} is full (max ${MAX_ROOM_PLAYERS} players — 5v5).` });
+          return;
+        }
         client.room = room;
         client.name = String(msg.name || 'AGENT').trim().slice(0, 14) || 'AGENT';
         client.agent = ['kestrel', 'viperex', 'pyrox', 'sentinel'].includes(msg.agent) ? msg.agent : 'kestrel';
-        // Auto-balance team
+        // Auto-balance team (respect requested team on reconnect if provided)
         let allies = 0, enemies = 0;
         for (const c of room.clients.values()) {
           if (c.team === 'ally') allies++; else enemies++;
@@ -165,11 +173,14 @@ wss.on('connection', (ws) => {
           id: client.id,
           code: room.code,
           team: client.team,
+          maxPlayers: MAX_ROOM_PLAYERS,
+          count: room.clients.size,
           score: room.score,
           players: roomRoster(room),
         });
         broadcast(room, {
           type: 'peer_join',
+          count: room.clients.size,
           player: {
             id: client.id,
             name: client.name,
@@ -228,7 +239,7 @@ wss.on('connection', (ws) => {
       case 'hit': {
         if (!client.room || !msg.targetId) return;
         const target = client.room.clients.get(msg.targetId);
-        if (!target) return;
+        if (!target || target.team === client.team) return;
         const dmg = Math.max(0, Math.min(300, Number(msg.dmg) || 0));
         safeSend(target.ws, {
           type: 'damaged',
@@ -311,6 +322,15 @@ wss.on('connection', (ws) => {
   ws.on('close', () => removeClient(client));
   ws.on('error', () => removeClient(client));
 });
+
+// Keepalive ping/pong every 20s so Cloud Run & mobile proxies never drop idle sockets
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) { try { ws.terminate(); } catch (_) {} continue; }
+    ws.isAlive = false;
+    try { ws.ping(); } catch (_) {}
+  }
+}, 20000).unref();
 
 // Cleanup stale idle rooms every 5 minutes
 setInterval(() => {

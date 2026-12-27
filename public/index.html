@@ -1510,36 +1510,89 @@
     }
   }
 
+  function updateRoomPill() {
+    const el = document.getElementById('room-pill-text');
+    if (!el) return;
+    const count = 1 + mp.peers.size;
+    el.textContent = `ROOM: ${mp.roomCode||'----'} · ${mp.myTeam==='ally'?'ALLY':'ENEMY'} (${count}/${mp.maxPlayers||10})`;
+  }
   function wsUrl() { return `${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws`; }
   function mpSend(obj) { if (mp.ws && mp.ws.readyState===1) try { mp.ws.send(JSON.stringify(obj)); } catch(_){} }
-  function connectAndJoinRoom({ create=false, code='' }) {
+  function stopMpTimers() {
+    if (mp.pingTimer) { clearInterval(mp.pingTimer); mp.pingTimer = null; }
+    if (mp.reconnTimer) { clearTimeout(mp.reconnTimer); mp.reconnTimer = null; }
+  }
+  function connectAndJoinRoom({ create=false, code='', team=null, isReconnect=false }) {
     const statusEl = document.getElementById('mp-status');
     const name = (document.getElementById('player-name').value||'').trim() || 'AGENT';
     if (!create && !code) { statusEl.textContent = 'Enter a room code to join.'; return; }
-    statusEl.textContent = 'Connecting...';
-    if (mp.ws) try { mp.ws.close(); } catch(_){}
+    if (!isReconnect) { statusEl.textContent = 'Connecting...'; mp.reconnTries = 0; }
+    mp.manualClose = false;
+    stopMpTimers();
+    if (mp.ws) { const old = mp.ws; mp.ws = null; try { old.close(); } catch(_){} }
     const ws = new WebSocket(wsUrl()); mp.ws = ws;
-    ws.onopen = () => { mp.connected=true; ws.send(JSON.stringify({ type:'join', create, code, name, agent:selectedAgent })); };
-    ws.onerror = () => { statusEl.textContent = 'Connection failed. Try again.'; };
-    ws.onclose = () => { mp.connected=false; if(gameMode==='mp'&&gameState==='play') toast('DISCONNECTED'); };
-    ws.onmessage = (ev) => { let msg; try { msg = JSON.parse(ev.data); } catch(_){ return; } handleMpMsg(msg); };
+    ws.onopen = () => {
+      if (ws !== mp.ws) return;
+      mp.connected = true; mp.reconnTries = 0;
+      const payload = { type:'join', create, code, name, agent:selectedAgent };
+      if (team === 'ally' || team === 'enemy') payload.team = team;
+      ws.send(JSON.stringify(payload));
+      mp.pingTimer = setInterval(() => { if (ws === mp.ws && ws.readyState === 1) mpSend({ type:'ping', t:Date.now() }); }, 15000);
+    };
+    ws.onerror = () => {
+      if (ws !== mp.ws) return;
+      statusEl.textContent = 'Connection failed. Retrying...';
+    };
+    ws.onclose = () => {
+      if (ws !== mp.ws) return;
+      mp.connected = false;
+      stopMpTimers();
+      if (!mp.manualClose && gameMode === 'mp' && mp.roomCode && gameState === 'play') {
+        mp.reconnTries = (mp.reconnTries || 0) + 1;
+        if (mp.reconnTries <= 6) {
+          toast(`RECONNECTING (${mp.reconnTries}/6)...`);
+          mp.reconnTimer = setTimeout(() => {
+            if (!mp.manualClose && gameMode === 'mp' && mp.roomCode) {
+              connectAndJoinRoom({ create:false, code:mp.roomCode, team:mp.myTeam, isReconnect:true });
+            }
+          }, Math.min(4000, 900 * mp.reconnTries));
+        } else {
+          toast('DISCONNECTED — TAP MENU TO REJOIN');
+        }
+      }
+    };
+    ws.onmessage = (ev) => {
+      if (ws !== mp.ws) return;
+      let msg; try { msg = JSON.parse(ev.data); } catch(_){ return; }
+      handleMpMsg(msg, isReconnect);
+    };
   }
   function makePeer(p) {
     const s = p.state || { x:0,y:0,z:-20,yaw:0,hp:100,alive:true };
-    return { id:p.id, name:p.name, team:p.team, agent:p.agent||'kestrel', x:s.x, y:s.y, z:s.z, tx:s.x, ty:s.y, tz:s.z, yaw:s.yaw||0, tyaw:s.yaw||0, hp:s.hp||100, maxHp:100, weapon:s.weapon||'vandal', crouch:!!s.crouch, alive:s.alive!==false, speed:0, walkT:0, hitFlash:0, blindT:0, deathT:0, inLOS:true };
+    return { id:p.id, name:p.name, team:p.team, agent:p.agent||'kestrel', x:s.x, y:s.y, z:s.z, tx:s.x, ty:s.y, tz:s.z, yaw:s.yaw||0, tyaw:s.yaw||0, hp:s.hp||100, maxHp:100, weapon:s.weapon||'vandal', skin:s.skin||'default', crouch:!!s.crouch, alive:s.alive!==false, speed:0, walkT:0, hitFlash:0, blindT:0, deathT:0, inLOS:true };
   }
-  function handleMpMsg(msg) {
+  function handleMpMsg(msg, isReconnect=false) {
     switch (msg.type) {
+      case 'error':
+        toast(msg.message || 'ROOM ERROR');
+        document.getElementById('mp-status').textContent = msg.message || 'Room error.';
+        break;
       case 'welcome':
-        mp.myId=msg.id; mp.roomCode=msg.code; mp.myTeam=msg.team; mp.peers.clear();
+        mp.myId=msg.id; mp.roomCode=msg.code; mp.myTeam=msg.team; mp.maxPlayers=msg.maxPlayers||10; mp.peers.clear();
         for (const p of msg.players) if (p.id!==mp.myId) mp.peers.set(p.id, makePeer(p));
         scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy;
         try { const u=new URL(location.href); u.searchParams.set('room',mp.roomCode); history.replaceState(null,'',u.toString()); } catch(_){}
-        gameMode='mp'; startGame(); toast(`ROOM ${mp.roomCode} READY — SHARE LINK`); break;
-      case 'peer_join': mp.peers.set(msg.player.id, makePeer(msg.player)); toast(`${msg.player.name} JOINED`); break;
-      case 'peer_meta': { const pr=mp.peers.get(msg.id); if(pr){ pr.team=msg.team; pr.agent=msg.agent; pr.name=msg.name; } break; }
+        gameMode='mp';
+        if (isReconnect && gameState==='play') { toast(`RECONNECTED TO ${mp.roomCode}`); }
+        else { startGame(); toast(`ROOM ${mp.roomCode} READY (${1+mp.peers.size}/${mp.maxPlayers}) — SHARE LINK`); }
+        updateRoomPill();
+        break;
+      case 'peer_join':
+        mp.peers.set(msg.player.id, makePeer(msg.player));
+        toast(`${msg.player.name} JOINED`); updateRoomPill(); break;
+      case 'peer_meta': { const pr=mp.peers.get(msg.id); if(pr){ pr.team=msg.team; pr.agent=msg.agent; pr.name=msg.name; } updateRoomPill(); break; }
       case 'peer_state': { const pr=mp.peers.get(msg.id); if(pr){ const wasAlive=pr.alive; pr.tx=msg.state.x; pr.ty=msg.state.y; pr.tz=msg.state.z; pr.tyaw=msg.state.yaw; pr.hp=msg.state.hp; pr.shield=msg.state.shield; pr.weapon=msg.state.weapon; pr.skin=msg.state.skin||'default'; pr.crouch=msg.state.crouch; pr.alive=msg.state.alive; pr.speed=msg.state.speed||0; if(wasAlive&&!pr.alive) pr.deathT=0.01; if(pr.alive) pr.deathT=0; } break; }
-      case 'leave': { const pr=mp.peers.get(msg.id); if(pr){ toast(`${pr.name} LEFT`); mp.peers.delete(msg.id); } break; }
+      case 'leave': { const pr=mp.peers.get(msg.id); if(pr){ toast(`${pr.name} LEFT`); mp.peers.delete(msg.id); } updateRoomPill(); break; }
       case 'shot': tracers.push({ x0:msg.x0,y0:msg.y0,z0:msg.z0,x1:msg.x1,y1:msg.y1,z1:msg.z1,life:0.09,color:msg.color||[1,0.35,0.35] }); SFX.playShot('enemy'); break;
       case 'damaged':
         if(!player.alive) break;
@@ -1763,13 +1816,18 @@
     }
     if (gameMode==='mp') {
       for (const pr of mp.peers.values()) {
-        if(!pr.alive||pr.team===mp.myTeam) continue;
-        const hT=pr.crouch?1.32:1.82, hH=pr.crouch?0.92:1.36;
-        const th=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.25,pr.y+hH,pr.z-0.25,pr.x+0.25,pr.y+hT,pr.z+0.25);
+        if(!pr.alive) continue;
+        const hT=pr.crouch?1.35:1.86, hH=pr.crouch?0.94:1.38;
+        if(pr.team===mp.myTeam){
+          const tf=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.38,pr.y,pr.z-0.38,pr.x+0.38,pr.y+hT,pr.z+0.38);
+          if(tf!==null&&tf<hitDist&&Date.now()-(mp._ffHint||0)>2500){ mp._ffHint=Date.now(); toast('SAME TEAM — TAP [TEAM] TO DUEL'); }
+          continue;
+        }
+        const th=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.28,pr.y+hH,pr.z-0.28,pr.x+0.28,pr.y+hT,pr.z+0.28);
         if(th!==null&&th<hitDist){hitDist=th;hitPeer=pr;hitBot=null;hitObj=null;hitZone='head';continue;}
-        const tb=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.38,pr.y+0.52,pr.z-0.34,pr.x+0.38,pr.y+hH,pr.z+0.34);
+        const tb=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.42,pr.y+0.52,pr.z-0.38,pr.x+0.42,pr.y+hH,pr.z+0.38);
         if(tb!==null&&tb<hitDist){hitDist=tb;hitPeer=pr;hitBot=null;hitObj=null;hitZone='body';continue;}
-        const tl=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.32,pr.y,pr.z-0.28,pr.x+0.32,pr.y+0.52,pr.z+0.28);
+        const tl=rayAABB(eye.x,eye.y,eye.z,ndx,ndy,ndz,pr.x-0.34,pr.y,pr.z-0.30,pr.x+0.34,pr.y+0.52,pr.z+0.30);
         if(tl!==null&&tl<hitDist){hitDist=tl;hitPeer=pr;hitBot=null;hitObj=null;hitZone='leg';}
       }
     }
@@ -2124,12 +2182,14 @@
   document.getElementById('btn-close-buy').addEventListener('click',()=>toggleBuyMenu(false));
   document.getElementById('btn-touch-toggle').addEventListener('click',()=>{forceTouch=!isTouchDevice();applyTouchVisibility();});
   document.getElementById('start-touch-btn').addEventListener('click',()=>{forceTouch=forceTouch===null?true:(forceTouch?false:null);applyTouchVisibility();});
-  document.getElementById('btn-team').addEventListener('click',()=>{ if(gameMode!=='mp')return; mp.myTeam=mp.myTeam==='ally'?'enemy':'ally'; mpSend({type:'switch_team'}); toast(`SWITCHED TO ${mp.myTeam==='ally'?'ALLIES':'ENEMIES'}`); });
+  document.getElementById('btn-team').addEventListener('click',()=>{ if(gameMode!=='mp')return; mp.myTeam=mp.myTeam==='ally'?'enemy':'ally'; mpSend({type:'switch_team'}); updateRoomPill(); toast(`SWITCHED TO ${mp.myTeam==='ally'?'ALLIES':'ENEMIES'}`); });
   document.getElementById('btn-bots').addEventListener('click',()=>{ mpBotsOn=!mpBotsOn; document.getElementById('btn-bots').textContent=`BOTS: ${mpBotsOn?'ON':'OFF'}`; if(!mpBotsOn) enemies.length=0; else for(let i=0;i<3;i++) enemies.push(spawnEnemy(i)); });
   document.getElementById('room-pill').addEventListener('click',()=>{ if(!mp.roomCode)return; const u=`${location.origin}/?room=${mp.roomCode}`; navigator.clipboard&&navigator.clipboard.writeText(u).catch(()=>{}); toast(`COPIED: ${u}`); });
   document.getElementById('btn-pause').addEventListener('click',()=>{
     gameState='menu'; buyOpen=false; if(document.pointerLockElement) document.exitPointerLock();
-    if(mp.ws){try{mp.ws.close();}catch(_){}mp.roomCode=null;}
+    mp.manualClose=true; stopMpTimers();
+    if(mp.ws){ mpSend({type:'leave'}); try{mp.ws.close();}catch(_){} mp.ws=null; }
+    mp.connected=false; mp.roomCode=null; mp.peers.clear();
     document.getElementById('hud').style.display='none'; document.getElementById('buy-menu').style.display='none';
     document.getElementById('touch-controls').style.display='none'; document.getElementById('start-screen').style.display='flex';
   });
