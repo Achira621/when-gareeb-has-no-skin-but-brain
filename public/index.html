@@ -1310,12 +1310,12 @@
   // 8. WEAPONS
   // =========================================================================
   const WEAPONS = {
-    vandal:   { id:'vandal',   name:'VANDAL',         cat:'Rifle',          dmgBody:40,  dmgHead:160, dmgLeg:34,  mag:25, reserve:75, rof:0.102, reload:1.65, auto:true,  spreadBase:0.004, spreadMove:0.046, recoilPitch:0.022, recoilYaw:0.011, adsFov:58, bodyCol:[0.22,0.26,0.32], accentCol:[1.0,0.27,0.33], len:0.62, sfx:'vandal',  speedMul:1.0 },
-    phantom:  { id:'phantom',  name:'PHANTOM',        cat:'Silenced Rifle', dmgBody:35,  dmgHead:140, dmgLeg:30,  mag:30, reserve:90, rof:0.088, reload:1.55, auto:true,  spreadBase:0.003, spreadMove:0.038, recoilPitch:0.016, recoilYaw:0.008, adsFov:56, bodyCol:[0.16,0.20,0.25], accentCol:[0.0,0.96,0.83], len:0.68, sfx:'phantom', speedMul:1.02 },
-    operator: { id:'operator', name:'OPERATOR',       cat:'Sniper',         dmgBody:150, dmgHead:255, dmgLeg:120, mag:5,  reserve:15, rof:1.05,  reload:2.25, auto:false, spreadBase:0.0005,spreadMove:0.095, recoilPitch:0.075, recoilYaw:0.012, adsFov:26, bodyCol:[0.26,0.28,0.30], accentCol:[1.0,0.72,0.01], len:0.88, sfx:'op',      speedMul:0.88 },
-    ghost:    { id:'ghost',    name:'GHOST',          cat:'Sidearm',        dmgBody:30,  dmgHead:105, dmgLeg:25,  mag:15, reserve:60, rof:0.145, reload:1.25, auto:false, spreadBase:0.005, spreadMove:0.025, recoilPitch:0.014, recoilYaw:0.006, adsFov:62, bodyCol:[0.20,0.23,0.28], accentCol:[0.8,0.9,0.96],  len:0.44, sfx:'ghost',   speedMul:1.08 },
-    knife:    { id:'knife',    name:'TACTICAL KNIFE', cat:'Melee',          dmgBody:75,  dmgHead:150, dmgLeg:65,  mag:0,  reserve:0,  rof:0.36,  reload:0,    auto:false, spreadBase:0,     spreadMove:0,     recoilPitch:0,     recoilYaw:0,     adsFov:70, bodyCol:[0.88,0.92,0.96], accentCol:[0.0,0.96,0.83], len:0.34, sfx:'knife',   speedMul:1.22, melee:true },
-    blades:   { id:'blades',   name:'BLADE STORM',    cat:'Ultimate',       dmgBody:55,  dmgHead:150, dmgLeg:48,  mag:5,  reserve:0,  rof:0.24,  reload:0,    auto:false, spreadBase:0,     spreadMove:0,     recoilPitch:0.004, recoilYaw:0,     adsFov:66, bodyCol:[0.0,0.96,0.83],  accentCol:[0.9,1.0,1.0],   len:0.32, sfx:'blade',   speedMul:1.15, isUlt:true }
+    vandal:   { id:'vandal',   name:'VANDAL',         cat:'Rifle',          dmgBody:40,  dmgHead:160, dmgLeg:34,  mag:25, reserve:75, rof:0.105, reload:1.68, auto:true,  spreadBase:0.0045, spreadMove:0.105, recoilPitch:0.025, recoilYaw:0.013, adsFov:58, bodyCol:[0.22,0.26,0.32], accentCol:[1.0,0.27,0.33], len:0.62, sfx:'vandal',  speedMul:1.0 },
+    phantom:  { id:'phantom',  name:'PHANTOM',        cat:'Silenced Rifle', dmgBody:39,  dmgHead:156, dmgLeg:33,  mag:30, reserve:90, rof:0.091, reload:1.58, auto:true,  spreadBase:0.0035, spreadMove:0.092, recoilPitch:0.018, recoilYaw:0.009, adsFov:56, bodyCol:[0.16,0.20,0.25], accentCol:[0.0,0.96,0.83], len:0.68, sfx:'phantom', speedMul:1.02 },
+    operator: { id:'operator', name:'OPERATOR',       cat:'Sniper',         dmgBody:150, dmgHead:255, dmgLeg:120, mag:5,  reserve:15, rof:1.32,  reload:2.55, auto:false, spreadBase:0.0004, spreadMove:0.180, recoilPitch:0.082, recoilYaw:0.014, adsFov:26, bodyCol:[0.26,0.28,0.30], accentCol:[1.0,0.72,0.01], len:0.88, sfx:'op',      speedMul:0.84 },
+    ghost:    { id:'ghost',    name:'GHOST',          cat:'Sidearm',        dmgBody:35,  dmgHead:118, dmgLeg:28,  mag:15, reserve:60, rof:0.135, reload:1.20, auto:false, spreadBase:0.0040, spreadMove:0.055, recoilPitch:0.013, recoilYaw:0.006, adsFov:62, bodyCol:[0.20,0.23,0.28], accentCol:[0.8,0.9,0.96],  len:0.44, sfx:'ghost',   speedMul:1.10 },
+    knife:    { id:'knife',    name:'TACTICAL KNIFE', cat:'Melee',          dmgBody:55,  dmgHead:110, dmgLeg:50,  dmgHeavyBody:115, dmgHeavyHead:175, mag:0, reserve:0, rof:0.30, rofHeavy:0.62, reload:0, auto:false, spreadBase:0, spreadMove:0, recoilPitch:0, recoilYaw:0, adsFov:70, bodyCol:[0.88,0.92,0.96], accentCol:[0.0,0.96,0.83], len:0.34, sfx:'knife', speedMul:1.24, melee:true },
+    blades:   { id:'blades',   name:'BLADE STORM',    cat:'Ultimate',       dmgBody:55,  dmgHead:155, dmgLeg:48,  mag:5,  reserve:0,  rof:0.24,  reload:0,    auto:false, spreadBase:0,      spreadMove:0,     recoilPitch:0.004, recoilYaw:0,     adsFov:66, bodyCol:[0.0,0.96,0.83],  accentCol:[0.9,1.0,1.0],   len:0.32, sfx:'blade',   speedMul:1.15, isUlt:true }
   };
 
   // =========================================================================
@@ -1334,7 +1334,8 @@
     dashCharges:2, dashRecharge:0, dashActive:0, dashDirX:0, dashDirZ:-1,
     smokeCharges:2, smokeRecharge:0, flashCharges:2, flashRecharge:0,
     ultPoints:3, ultMax:5, ultActive:false, prevWep:'vandal',
-    flashBlind:0, flashTimer:0, dmgFlash:0, muzzleFlash:0, knifeSwing:0, alive:true, respawnTimer:0, respawnMax:2.2, deathAnimT:0, lastKiller:{name:'ENEMY',weapon:'VANDAL',isHS:false}
+    flashBlind:0, flashTimer:0, dmgFlash:0, muzzleFlash:0, knifeSwing:0, knifeHeavy:false, knifeCombo:0, knifeTrail:0,
+    alive:true, respawnTimer:0, respawnMax:2.2, deathAnimT:0, lastKiller:{name:'ENEMY',weapon:'VANDAL',isHS:false}
   };
   const enemies=[], smokes=[], projectiles=[], tracers=[], particles=[], shells=[];
   let spikeState = { planted:false, site:null, x:0, y:0.1, z:0, timer:40, plantProg:0 };
@@ -1543,13 +1544,22 @@
   }
   function getEyePos() { return { x:player.x, y:player.y+(player.crouch?1.08:1.56), z:player.z }; }
 
-  function fireWeapon() {
+  function fireWeapon(heavyKnife = false) {
     if (!player.alive || player.fireCD>0 || player.reloadTimer>0) return;
     const w=WEAPONS[player.weaponId], magArr=player.ammo[w.id];
+    const isHeavy = !!(w.melee && heavyKnife);
     if (!w.melee && magArr[0]<=0) { if(w.isUlt) deactivateUlt(); else startReload(); return; }
     if (!w.melee) magArr[0]--;
-    player.fireCD=w.rof; player.recoilKick=Math.min(1,player.recoilKick+0.62); player.inspectAnim=0;
-    player.muzzleFlash=w.melee?0:0.065; if(w.melee) player.knifeSwing=1.0;
+    player.fireCD = isHeavy ? (w.rofHeavy || 0.62) : w.rof;
+    player.recoilKick = Math.min(1, player.recoilKick + (isHeavy ? 0.85 : 0.62));
+    player.inspectAnim = 0;
+    player.muzzleFlash = w.melee ? 0 : 0.065;
+    if (w.melee) {
+      player.knifeHeavy = isHeavy;
+      player.knifeCombo = (player.knifeCombo + 1) % 2;
+      player.knifeSwing = 1.0;
+      player.knifeTrail = 1.0;
+    }
     SFX.playShot(w.sfx);
 
     // Eject spinning brass shell casing in viewmodel space!
@@ -1558,12 +1568,20 @@
     }
 
     const eye=getEyePos(), dir=getLookDir(), spd=Math.hypot(player.vx,player.vz);
-    const moveErr=w.isUlt?0:(spd>0.6?w.spreadMove*Math.min(1.2,spd/5.5):0)+(!player.onGround?0.075:0);
-    const spread=(w.spreadBase+moveErr+Math.min(0.05,player.sprayIdx*0.0045))*(player.crouch?0.62:1)*(player.ads?0.5:1);
+    // Significant Valorant-authentic movement & jump inaccuracy!
+    const moveErr = w.isUlt ? 0 : (spd > 0.45 ? w.spreadMove * Math.min(1.5, spd / 4.8) : 0) + (!player.onGround ? 0.14 : 0);
+    const spread = (w.spreadBase + moveErr + Math.min(0.065, player.sprayIdx * 0.0052)) * (player.crouch ? 0.62 : 1) * (player.ads ? 0.5 : 1);
     const rdx=dir.x+(Math.random()-0.5)*spread*2, rdy=dir.y+(Math.random()-0.5)*spread*2, rdz=dir.z+(Math.random()-0.5)*spread*2;
     const rl=Math.hypot(rdx,rdy,rdz), ndx=rdx/rl, ndy=rdy/rl, ndz=rdz/rl;
-    const maxR=w.melee?2.7:95;
+    const maxR = w.melee ? (isHeavy ? 3.1 : 2.65) : 95;
     let hitDist=rayWorld(eye.x,eye.y,eye.z,ndx,ndy,ndz,maxR), hitBot=null, hitPeer=null, hitZone='body';
+
+    // Skin-matched knife slash particle burst in front of camera!
+    if (w.melee) {
+      const sk = SKINS[selectedSkin] || SKINS.default;
+      const pc = sk.accent || [0.0, 0.96, 0.83];
+      spawnParticles(eye.x + dir.x * 1.4, eye.y + dir.y * 1.4 - 0.15, eye.z + dir.z * 1.4, pc, isHeavy ? 14 : 8, isHeavy ? 5.2 : 3.4, isHeavy ? 0.09 : 0.06, isHeavy ? 0.36 : 0.24);
+    }
 
     for (const e of enemies) {
       if(!e.alive) continue;
@@ -1595,8 +1613,11 @@
       if(gameMode==='mp') mpSend({type:'shot',x0:tx0,y0:ty0,z0:tz0,x1:hx,y1:hy,z1:hz,weapon:w.id,color:tcol});
     }
     if (hitBot || hitPeer) {
-      const isHS=hitZone==='head', dmg=isHS?w.dmgHead:(hitZone==='leg'?w.dmgLeg:w.dmgBody);
-      SFX.playHit(isHS); triggerHitmarker(isHS); showDmgPopup(hx,hy+0.15,hz,dmg,isHS);
+      const isHS = hitZone === 'head';
+      const dmg = isHeavy
+        ? (isHS ? w.dmgHeavyHead : w.dmgHeavyBody)
+        : (isHS ? w.dmgHead : (hitZone === 'leg' ? w.dmgLeg : w.dmgBody));
+      SFX.playHit(isHS || isHeavy); triggerHitmarker(isHS || isHeavy); showDmgPopup(hx,hy+0.15,hz,dmg,isHS||isHeavy);
       spawnParticles(hx,hy,hz,isHS?[1,0.25,0.3]:[1,0.75,0.2],isHS?12:6,4.8,0.07,0.35);
       if (hitPeer) { hitPeer.hitFlash=0.14; mpSend({type:'hit',targetId:hitPeer.id,dmg,isHS,weapon:w.name}); }
       else {
@@ -1606,7 +1627,7 @@
           totalKills++; if(isHS) totalHS++; scoreAlly++; streakCount++; streakTimer=4.2;
           if(player.ultPoints<player.ultMax&&!player.ultActive) player.ultPoints++;
           if(w.isUlt) player.ammo.blades[0]=5;
-          SFX.playKill(streakCount, isHS); showKillBanner(streakCount,isHS); addKillFeed('YOU',hitBot.name,w.name,isHS,false);
+          SFX.playKill(streakCount, isHS); showKillBanner(streakCount,isHS); addKillFeed('YOU',hitBot.name,isHeavy?'HEAVY KNIFE':w.name,isHS,false);
           spawnParticles(hitBot.x,hitBot.y+1.1,hitBot.z,[1,0.28,0.35],16,6.2,0.11,0.6);
           if(gameMode==='skirmish'&&scoreAlly>=15) endMatch(true);
         }
@@ -1617,9 +1638,10 @@
     if(!w.melee&&!w.isUlt){ player.recoilPitchOff=Math.min(0.11,player.recoilPitchOff+w.recoilPitch); player.yaw+=(Math.random()-0.5)*w.recoilYaw; }
     if(w.isUlt&&magArr[0]<=0) deactivateUlt();
   }
+  function hasInfiniteReserve() { return gameMode === 'skirmish' || gameMode === 'range'; }
   function startReload() {
     const w=WEAPONS[player.weaponId]; if(w.melee||w.isUlt||player.reloadTimer>0) return;
-    const ma=player.ammo[w.id]; if(ma[0]>=w.mag||ma[1]<=0) return;
+    const ma=player.ammo[w.id]; if(ma[0]>=w.mag||(!hasInfiniteReserve() && ma[1]<=0)) return;
     player.reloadTimer=w.reload; player.inspectAnim=0; SFX.playReload();
   }
   function equipWeapon(id) {
@@ -1703,7 +1725,7 @@
     if(e.pointerType==='touch'||gameState!=='play'||buyOpen) return;
     SFX.ensure();
     if(e.button===0){ if(!isTouchDevice()&&document.pointerLockElement!==canvas){try{canvas.requestPointerLock&&canvas.requestPointerLock();}catch(_){}} mouseDragging=true;lastMX=e.clientX;lastMY=e.clientY;firing=true;if(!WEAPONS[player.weaponId].auto)fireWeapon(); }
-    else if(e.button===2) player.ads=!player.ads;
+    else if(e.button===2) { if(player.weaponId==='knife') fireWeapon(true); else player.ads=!player.ads; }
   });
   window.addEventListener('pointerup', (e) => { if(e.pointerType!=='touch'&&e.button===0){firing=false;mouseDragging=false;} });
   window.addEventListener('pointermove', (e) => {
@@ -1753,7 +1775,7 @@
   }
   bindTouchBtn('t-fire',()=>{firing=true;if(!WEAPONS[player.weaponId].auto)fireWeapon();},()=>firing=false,true);
   bindTouchBtn('t-fire-left',()=>{firing=true;if(!WEAPONS[player.weaponId].auto)fireWeapon();},()=>firing=false,false);
-  bindTouchBtn('t-ads',()=>player.ads=!player.ads);
+  bindTouchBtn('t-ads',()=>{ if(player.weaponId==='knife') fireWeapon(true); else player.ads=!player.ads; });
   bindTouchBtn('t-jump',()=>{if(player.onGround){player.vy=6.2;player.onGround=false;}});
   bindTouchBtn('t-crouch',()=>player.crouch=!player.crouch);
   bindTouchBtn('t-reload',()=>startReload());
@@ -1937,7 +1959,8 @@
     const hpEl=document.getElementById('hp-val'); hpEl.textContent=Math.max(0,Math.ceil(player.hp)); hpEl.classList.toggle('low',player.hp<=30);
     document.getElementById('shield-val').textContent=Math.max(0,Math.ceil(player.shield));
     document.getElementById('weapon-name').textContent=w.name;
-    document.getElementById('ammo-mag').textContent=w.melee?'∞':m[0]; document.getElementById('ammo-res').textContent=w.melee||w.isUlt?'':`/${m[1]}`;
+    document.getElementById('ammo-mag').textContent=w.melee?'∞':m[0]; document.getElementById('ammo-res').textContent=w.melee||w.isUlt?'':(hasInfiniteReserve()?'/∞':`/${m[1]}`);
+    const tAdsBtn=document.getElementById('t-ads'); if(tAdsBtn) tAdsBtn.textContent=w.melee?'STAB':'ADS';
     renderPips('pips-q',player.dashCharges,2,'on'); renderPips('pips-e',player.smokeCharges,2,'on');
     renderPips('pips-c',player.flashCharges,2,'on'); renderPips('pips-x',player.ultPoints,player.ultMax,'ult-on');
     updateAbilityCD('ab-q', 'cd-q', 'cdn-q', player.dashCharges, 2, player.dashRecharge, 7.5);
@@ -1996,16 +2019,24 @@
       player.recoilKick=Math.max(0,player.recoilKick-dt*5.5);
       player.recoilPitchOff=Math.max(0,player.recoilPitchOff-dt*0.24);
       player.muzzleFlash=Math.max(0,player.muzzleFlash-dt);
-      player.knifeSwing=Math.max(0,player.knifeSwing-dt*4.2);
+      player.knifeSwing=Math.max(0,player.knifeSwing-dt*(player.knifeHeavy?2.8:4.4));
+      player.knifeTrail=Math.max(0,player.knifeTrail-dt*4.6);
       player.equipAnim=Math.max(0,player.equipAnim-dt*3.2);
       player.inspectAnim=Math.max(0,player.inspectAnim-dt*0.52);
+      if(w.melee && selectedSkin!=='default' && Math.random()<dt*7.5){
+        const skp=SKINS[selectedSkin]||SKINS.default;
+        const pCol=skp.accent||[1,0.85,0.25];
+        const fx=player.x-Math.sin(player.yaw)*0.55+Math.cos(player.yaw)*0.22;
+        const fz=player.z-Math.cos(player.yaw)*0.55-Math.sin(player.yaw)*0.22;
+        spawnParticles(fx,player.y+(player.crouch?0.95:1.28),fz,pCol,1,0.55,0.032,0.42);
+      }
       if(player.sprayDecay>0){ player.sprayDecay-=dt; if(player.sprayDecay<=0) player.sprayIdx=0; }
 
       if(player.reloadTimer>0){
         player.reloadTimer-=dt;
         const pct=Math.max(0,Math.min(100,(1-player.reloadTimer/w.reload)*100));
         document.getElementById('reload-wrap').style.display='block'; document.getElementById('reload-bar').style.width=pct+'%';
-        if(player.reloadTimer<=0){ const ma=player.ammo[w.id], take=Math.min(w.mag-ma[0],ma[1]); ma[0]+=take; ma[1]-=take; document.getElementById('reload-wrap').style.display='none'; }
+        if(player.reloadTimer<=0){ const ma=player.ammo[w.id]; if(hasInfiniteReserve()){ ma[0]=w.mag; } else { const take=Math.min(w.mag-ma[0],ma[1]); ma[0]+=take; ma[1]-=take; } document.getElementById('reload-wrap').style.display='none'; }
       } else {
         document.getElementById('reload-wrap').style.display='none';
         if(firing&&w.auto) fireWeapon();
@@ -2094,7 +2125,7 @@
     for(let i=particles.length-1;i>=0;i--){ const pt=particles[i]; pt.life-=dt; pt.vy-=11*dt; pt.x+=pt.vx*dt; pt.y=Math.max(0.05,pt.y+pt.vy*dt); pt.z+=pt.vz*dt; if(pt.life<=0) particles.splice(i,1); }
     for(let i=shells.length-1;i>=0;i--){ const sh=shells[i]; sh.life-=dt; sh.vy-=9.5*dt; sh.x+=sh.vx*dt; sh.y+=sh.vy*dt; sh.z+=sh.vz*dt; sh.rot+=dt*18; if(sh.life<=0) shells.splice(i,1); }
 
-    const spd=Math.hypot(player.vx,player.vz), gap=Math.round(4+Math.min(18,spd*1.15+player.recoilKick*9+player.sprayIdx*1.1));
+    const spd=Math.hypot(player.vx,player.vz), airGap=!player.onGround?14:0, gap=Math.round(4+Math.min(34,spd*2.8+airGap+player.recoilKick*11+player.sprayIdx*1.5));
     document.querySelector('.ch-top').style.transform=`translateY(${-gap}px)`; document.querySelector('.ch-bottom').style.transform=`translateY(${gap}px)`;
     document.querySelector('.ch-left').style.transform=`translateX(${-gap}px)`; document.querySelector('.ch-right').style.transform=`translateX(${gap}px)`;
     const hideCh=player.ads&&player.weaponId==='operator';
@@ -2345,16 +2376,164 @@
     }
 
     if (w.melee) {
-      // Smooth Karambit 360 spin on equip/scroll-to-knife & inspect!
+      const kBody = selectedSkin === 'default' ? w.bodyCol : sk.body;
+      const kEdge = selectedSkin === 'default' ? w.accentCol : sk.accent;
+      const kRim = sk.rim || kEdge;
+      const pulse = 0.72 + Math.sin(animTime * 6.5) * 0.28;
+      const sw = player.knifeSwing;
+      const swDir = player.knifeCombo === 0 ? 1 : -1;
+      const isHeavy = player.knifeHeavy;
       const km = new Float32Array(base);
-      M4.rotateX(km, player.equipAnim * Math.PI * 2 + (player.inspectAnim > 0 ? ip * Math.PI * 2 : 0));
-      const kEdgeCol = selectedSkin === 'default' ? w.accentCol : sk.accent;
-      const blade = new Float32Array(km); M4.rotateZ(blade, 0.35); M4.translate(blade, 0, 0.02, -0.10); M4.scale(blade, 0.026, 0.078, 0.34);
-      drawMesh(UNIT_BOX, blade, selectedSkin === 'default' ? w.bodyCol : sk.body, TEX.gunSkin, 0.35, 0.85, kEdgeCol, 0.78);
-      const edge = new Float32Array(km); M4.rotateZ(edge, 0.35); M4.translate(edge, 0, 0.06, -0.12); M4.scale(edge, 0.012, 0.018, 0.32);
-      drawMesh(UNIT_BOX, edge, kEdgeCol, null, 0.92, 0, kEdgeCol, 0.85);
-      const h = new Float32Array(km); M4.translate(h, 0, -0.02, 0.10); M4.scale(h, 0.048, 0.085, 0.14);
-      drawMesh(UNIT_BOX, h, [0.14,0.16,0.19], null, 0, 0.2, [1,1,1], 0.2);
+
+      // Light alternating slash (forehand/backhand) vs Heavy forward lunge-stab
+      if (isHeavy && sw > 0) {
+        const lunge = Math.sin(sw * Math.PI);
+        M4.translate(km, -lunge * 0.08, lunge * 0.05, -lunge * 0.34);
+        M4.rotateZ(km, -0.55 * lunge);
+        M4.rotateY(km, -0.22 * lunge);
+        M4.rotateX(km, -0.35 * lunge);
+      } else if (sw > 0) {
+        const arc = Math.sin(sw * Math.PI);
+        M4.translate(km, -swDir * arc * 0.24, -arc * 0.04, -arc * 0.14);
+        M4.rotateY(km, swDir * arc * 1.15);
+        M4.rotateZ(km, swDir * arc * 0.75);
+        M4.rotateX(km, -arc * 0.45);
+      }
+
+      // Per-skin equip & inspect motion
+      if (selectedSkin === 'champions23') {
+        // Kunai continuous finger-ring spin
+        M4.rotateZ(km, player.equipAnim * Math.PI * 2 + (player.inspectAnim > 0 ? ip * Math.PI * 6 : 0));
+      } else if (selectedSkin === 'champions22') {
+        // Butterfly quick flip
+        M4.rotateX(km, player.equipAnim * Math.PI * 2 + (player.inspectAnim > 0 ? Math.sin(ip * Math.PI * 2) * 0.9 : 0));
+        M4.rotateZ(km, player.inspectAnim > 0 ? Math.sin(ip * Math.PI * 4) * 0.6 : 0);
+      } else if (selectedSkin === 'champions' || selectedSkin === 'prime' || selectedSkin === 'reaver') {
+        // Karambit 360 ring spin
+        M4.rotateX(km, player.equipAnim * Math.PI * 2 + (player.inspectAnim > 0 ? ip * Math.PI * 2 : 0));
+      } else {
+        M4.rotateZ(km, player.equipAnim * 1.4 + (player.inspectAnim > 0 ? Math.sin(ip * Math.PI * 2) * 0.55 : 0));
+        M4.rotateX(km, player.equipAnim * Math.PI * 1.5);
+      }
+
+      if (selectedSkin === 'champions' || selectedSkin === 'prime' || selectedSkin === 'reaver') {
+        // === KARAMBIT (Curved segmented crescent blade + finger ring) ===
+        const grip = new Float32Array(km); M4.translate(grip, 0, -0.01, 0.07); M4.scale(grip, 0.036, 0.068, 0.13);
+        drawMesh(UNIT_BOX, grip, [0.11,0.12,0.15], null, 0, 0.35, kRim, 0.45);
+        // Finger ring at pommel
+        const ring = new Float32Array(km); M4.translate(ring, 0, -0.01, 0.165); M4.rotateZ(ring, Math.PI/2); M4.scale(ring, 0.062, 0.018, 0.062);
+        drawMesh(CYL_TUBE, ring, kEdge, null, 0.85 * pulse, 0.6, kRim, 0.95);
+        // 4 curved crescent blade segments
+        const segs = [
+          {y:0.01, z:-0.02, rx:0.25, sx:0.020, sy:0.064, sz:0.10},
+          {y:0.04, z:-0.10, rx:0.62, sx:0.017, sy:0.054, sz:0.10},
+          {y:0.05, z:-0.18, rx:1.05, sx:0.014, sy:0.040, sz:0.09},
+          {y:0.02, z:-0.25, rx:1.45, sx:0.010, sy:0.022, sz:0.08}
+        ];
+        for (const s of segs) {
+          const bm = new Float32Array(km); M4.translate(bm, 0, s.y, s.z); M4.rotateX(bm, s.rx); M4.scale(bm, s.sx, s.sy, s.sz);
+          drawMesh(UNIT_BOX, bm, kBody, TEX.gunSkin, 0.32, 0.85, kRim, 0.85);
+          const em = new Float32Array(km); M4.translate(em, 0, s.y + 0.024, s.z); M4.rotateX(em, s.rx); M4.scale(em, s.sx*0.55, 0.014, s.sz*1.04);
+          drawMesh(UNIT_BOX, em, kEdge, null, 0.95 * pulse, 0, kEdge, 0.95);
+        }
+      } else if (selectedSkin === 'champions22') {
+        // === BUTTERFLY / BALISONG (Dual flipping handles + slim blade) ===
+        const open = Math.sin(player.equipAnim * Math.PI) * 1.15 + (player.inspectAnim > 0 ? Math.abs(Math.sin(ip * Math.PI * 3)) * 1.25 : 0);
+        for (const side of [-1, 1]) {
+          const hd = new Float32Array(km); M4.translate(hd, side * 0.024, 0, 0.04); M4.rotateY(hd, side * open); M4.translate(hd, 0, 0, 0.085); M4.scale(hd, 0.018, 0.036, 0.16);
+          drawMesh(UNIT_BOX, hd, kBody, TEX.gunSkin, 0.2, 0.75, kEdge, 0.7);
+          const hi = new Float32Array(hd); M4.translate(hi, 0, 0.42, 0); M4.scale(hi, 0.65, 0.22, 0.92);
+          drawMesh(UNIT_BOX, hi, kEdge, null, 0.9 * pulse, 0, kEdge, 0.95);
+        }
+        const bl = new Float32Array(km); M4.translate(bl, 0, 0.005, -0.14); M4.scale(bl, 0.014, 0.046, 0.30);
+        drawMesh(UNIT_BOX, bl, kBody, TEX.gunSkin, 0.4, 0.9, kRim, 0.9);
+        const be = new Float32Array(km); M4.translate(be, 0, 0.028, -0.14); M4.scale(be, 0.008, 0.012, 0.31);
+        drawMesh(UNIT_BOX, be, kEdge, null, 0.98 * pulse, 0, kEdge, 1.0);
+      } else if (selectedSkin === 'champions23') {
+        // === KUNAI (Symmetrical diamond dagger + spinning ring pommel) ===
+        const grip = new Float32Array(km); M4.translate(grip, 0, 0, 0.08); M4.rotateX(grip, Math.PI/2); M4.scale(grip, 0.030, 0.15, 0.030);
+        drawMesh(CYL_TUBE, grip, [0.10,0.10,0.12], null, 0, 0.3, kEdge, 0.4);
+        const rng = new Float32Array(km); M4.translate(rng, 0, 0, 0.185); M4.rotateZ(rng, Math.PI/2); M4.scale(rng, 0.058, 0.015, 0.058);
+        drawMesh(CYL_TUBE, rng, kEdge, null, 0.95 * pulse, 0.6, kRim, 0.95);
+        const kMid = new Float32Array(km); M4.translate(kMid, 0, 0, -0.09); M4.scale(kMid, 0.068, 0.018, 0.18);
+        drawMesh(UNIT_BOX, kMid, kBody, TEX.gunSkin, 0.4, 0.9, kEdge, 0.9);
+        const kTip = new Float32Array(km); M4.translate(kTip, 0, 0, -0.23); M4.rotateY(kTip, Math.PI/4); M4.scale(kTip, 0.048, 0.016, 0.048);
+        drawMesh(UNIT_BOX, kTip, kEdge, null, 1.0 * pulse, 0.8, kRim, 1.0);
+        const kCore = new Float32Array(km); M4.translate(kCore, 0, 0, -0.10); M4.scale(kCore, 0.022, 0.026, 0.16);
+        drawMesh(UNIT_BOX, kCore, kEdge, null, 1.0 * pulse, 0, kEdge, 1.0);
+      } else if (selectedSkin === 'chaos') {
+        // === BLADE OF CHAOS (Wide armored broad-dagger + split glowing core) ===
+        const grip = new Float32Array(km); M4.translate(grip, 0, -0.01, 0.10); M4.scale(grip, 0.046, 0.072, 0.14);
+        drawMesh(UNIT_BOX, grip, [0.10,0.08,0.12], null, 0, 0.4, kEdge, 0.6);
+        const guard = new Float32Array(km); M4.translate(guard, 0, 0, 0.02); M4.scale(guard, 0.12, 0.095, 0.032);
+        drawMesh(UNIT_BOX, guard, kBody, null, 0.3, 0.6, kEdge, 0.7);
+        for (const side of [-0.022, 0.022]) {
+          const sb = new Float32Array(km); M4.translate(sb, side, 0.01, -0.15); M4.scale(sb, 0.016, 0.072, 0.32);
+          drawMesh(UNIT_BOX, sb, kBody, TEX.gunSkin, 0.35, 0.8, kRim, 0.8);
+        }
+        const core = new Float32Array(km); M4.translate(core, 0, 0.01, -0.14); M4.scale(core, 0.020, 0.040, 0.34);
+        drawMesh(UNIT_BOX, core, kEdge, null, 1.0 * pulse, 0, kEdge, 1.0);
+      } else if (selectedSkin === 'araxys') {
+        // === ARAXYS BIO HARVESTER (Dual-prong claw blades) ===
+        const housing = new Float32Array(km); M4.translate(housing, 0, -0.01, 0.08); M4.scale(housing, 0.056, 0.064, 0.15);
+        drawMesh(UNIT_BOX, housing, kBody, TEX.gunSkin, 0.25, 0.85, kRim, 0.85);
+        for (const side of [-0.030, 0.030]) {
+          const claw = new Float32Array(km); M4.translate(claw, side, 0.015, -0.12); M4.rotateY(claw, side > 0 ? -0.12 : 0.12); M4.scale(claw, 0.016, 0.042, 0.30);
+          drawMesh(UNIT_BOX, claw, kBody, TEX.gunSkin, 0.35, 0.9, kEdge, 0.9);
+          const ce = new Float32Array(claw); M4.translate(ce, 0, 0.45, -0.05); M4.scale(ce, 0.7, 0.28, 1.05);
+          drawMesh(UNIT_BOX, ce, kEdge, null, 1.0 * pulse, 0, kEdge, 1.0);
+        }
+      } else if (selectedSkin === 'gaia') {
+        // === GAIA'S WRATH (Ivory bone hilt + emerald crystal leaf blade) ===
+        const grip = new Float32Array(km); M4.translate(grip, 0, -0.015, 0.09); M4.scale(grip, 0.042, 0.072, 0.14);
+        drawMesh(UNIT_BOX, grip, [0.88,0.84,0.76], null, 0.1, 0.2, kEdge, 0.35);
+        const gem = new Float32Array(km); M4.translate(gem, 0, 0.01, 0.0); M4.scale(gem, 0.036, 0.042, 0.036);
+        drawMesh(SPHERE, gem, kEdge, null, 1.0 * pulse, 0, kEdge, 1.0);
+        const leaf = new Float32Array(km); M4.translate(leaf, 0, 0.02, -0.14); M4.scale(leaf, 0.022, 0.088, 0.26);
+        drawMesh(UNIT_BOX, leaf, kBody, TEX.gunSkin, 0.25, 0.55, kEdge, 0.6);
+        const lTip = new Float32Array(km); M4.translate(lTip, 0, 0.025, -0.28); M4.rotateX(lTip, 0.35); M4.scale(lTip, 0.016, 0.054, 0.10);
+        drawMesh(UNIT_BOX, lTip, kEdge, null, 0.92 * pulse, 0.2, kEdge, 0.95);
+      } else {
+        // === TACTICAL SURVIVAL KNIFE (Default improved silhouette) ===
+        const grip = new Float32Array(km); M4.translate(grip, 0, -0.02, 0.10); M4.scale(grip, 0.044, 0.078, 0.14);
+        drawMesh(UNIT_BOX, grip, [0.14,0.16,0.19], null, 0, 0.25, [1,1,1], 0.25);
+        const guard = new Float32Array(km); M4.translate(guard, 0, 0, 0.02); M4.scale(guard, 0.068, 0.108, 0.022);
+        drawMesh(UNIT_BOX, guard, [0.22,0.25,0.29], null, 0, 0.4, [1,1,1], 0.5);
+        const blade = new Float32Array(km); M4.translate(blade, 0, 0.02, -0.12); M4.scale(blade, 0.018, 0.074, 0.30);
+        drawMesh(UNIT_BOX, blade, kBody, TEX.gunSkin, 0.15, 0.85, kEdge, 0.78);
+        const edge = new Float32Array(km); M4.translate(edge, 0, 0.056, -0.13); M4.scale(edge, 0.010, 0.014, 0.31);
+        drawMesh(UNIT_BOX, edge, kEdge, null, 0.75, 0, kEdge, 0.85);
+        const tip = new Float32Array(km); M4.translate(tip, 0, 0.022, -0.29); M4.rotateX(tip, 0.32); M4.scale(tip, 0.014, 0.046, 0.07);
+        drawMesh(UNIT_BOX, tip, kBody, null, 0.2, 0.85, kEdge, 0.85);
+      }
+
+      // Glowing 3D Energy Slash Ribbon FX on swing/stab!
+      if (player.knifeTrail > 0) {
+        const t = player.knifeTrail;
+        const tr = new Float32Array(base);
+        if (isHeavy) {
+          M4.translate(tr, 0, 0.03, -0.40 - (1 - t) * 0.24);
+          M4.rotateZ(tr, 0.25);
+          M4.scale(tr, 0.038 * t, 0.038 * t, 0.62);
+        } else {
+          M4.translate(tr, -swDir * (0.18 - t * 0.16), 0.02, -0.34);
+          M4.rotateY(tr, swDir * 0.55);
+          M4.rotateZ(tr, swDir * 0.38);
+          M4.scale(tr, 0.62, 0.026 * t, 0.068 * t);
+        }
+        drawMesh(UNIT_BOX, tr, [kEdge[0], kEdge[1], kEdge[2], Math.min(1, t * 0.92)], null, 1.0, 0, [1,1,1], 1.0);
+      }
+
+      // Ambient orbiting energy wisps for themed knives
+      if (selectedSkin !== 'default') {
+        for (let i = 0; i < 3; i++) {
+          const ang = animTime * 3.4 + i * 2.094;
+          const orb = new Float32Array(km);
+          M4.translate(orb, Math.cos(ang) * 0.055, 0.03 + Math.sin(ang * 1.3) * 0.045, -0.10 - i * 0.06);
+          M4.scale(orb, 0.014, 0.014, 0.014);
+          drawMesh(SPHERE, orb, kEdge, null, 1.0, 0, [1,1,1], 1.0);
+        }
+      }
       return;
     }
 
