@@ -1417,6 +1417,41 @@
     { x: 8.2,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
   ];
 
+  // === Proper 3-Lane Roadways, Stone Archways, Braziers & Jungle Crystal Monoliths ===
+  const LANE_ROADS = [
+    // 3 main north-south lanes (West, Mid, East)
+    { x:  0,   z:  0, w: 9.0, d: 72.0, col:[0.24, 0.27, 0.31] },
+    { x:-28.5, z:  0, w: 7.5, d: 66.0, col:[0.22, 0.25, 0.29] },
+    { x: 28.5, z:  0, w: 7.5, d: 66.0, col:[0.22, 0.25, 0.29] },
+    // Cross-lane river/mid connectors + Base plazas
+    { x:  0,   z: 18, w: 64.0, d: 6.2, col:[0.21, 0.26, 0.30] },
+    { x:  0,   z:-18, w: 64.0, d: 6.2, col:[0.21, 0.26, 0.30] },
+    { x:  0,   z:  0, w: 58.0, d: 5.0, col:[0.18, 0.30, 0.34] }, // Central River Crossing
+  ];
+  const ARCHES = [
+    // Ally & Enemy Base grand exit gates
+    { x:  0,   z: 29.0, span: 12.0, h: 6.2, yaw: 0, accent:[0.0, 0.96, 0.83] },
+    { x:  0,   z:-29.0, span: 12.0, h: 6.2, yaw: 0, accent:[1.0, 0.28, 0.32] },
+    // West & East Lane framing arches
+    { x:-28.5, z: 13.0, span:  9.0, h: 5.4, yaw: 0, accent:[0.0, 0.96, 0.83] },
+    { x: 28.5, z: 13.0, span:  9.0, h: 5.4, yaw: 0, accent:[0.0, 0.96, 0.83] },
+    { x:-28.5, z:-13.0, span:  9.0, h: 5.4, yaw: 0, accent:[1.0, 0.28, 0.32] },
+    { x: 28.5, z:-13.0, span:  9.0, h: 5.4, yaw: 0, accent:[1.0, 0.28, 0.32] },
+  ];
+  const BRAZIERS = [
+    [-5.5, 22.5, [0.0,0.96,0.83]], [5.5, 22.5, [0.0,0.96,0.83]],
+    [-5.5, 11.0, [1.0,0.72,0.18]], [5.5, 11.0, [1.0,0.72,0.18]],
+    [-5.5, -3.5, [1.0,0.68,0.18]], [5.5, -3.5, [1.0,0.68,0.18]],
+    [-5.5,-22.5, [1.0,0.32,0.28]], [5.5,-22.5, [1.0,0.32,0.28]],
+    [-22.5, 0.0, [0.22,0.95,0.58]], [22.5, 0.0, [0.75,0.42,1.0]],
+  ];
+  const MONOLITHS = [
+    { x:-21.5, z:  4.5, col:[0.0, 0.96, 0.83] },
+    { x: 21.5, z:  4.5, col:[1.0, 0.65, 0.16] },
+    { x:-21.5, z: -4.5, col:[0.72, 0.38, 1.0] },
+    { x: 21.5, z: -4.5, col:[0.18, 0.95, 0.52] },
+  ];
+
   // =========================================================================
   // 8. WEAPONS
   // =========================================================================
@@ -3144,7 +3179,76 @@
   }
 
   function renderEnvironmentProps() {
-    // Potted Mediterranean Cypress Planter Trees
+    // 1) Proper 3-Lane Roadways & Central River Crossing
+    for (const r of LANE_ROADS) {
+      const rm = M4.create(); M4.translate(rm, r.x, 0.025, r.z); M4.scale(rm, r.w, 0.04, r.d);
+      drawMesh(UNIT_BOX, rm, r.col, TEX.slateWall, 0.04, 0.08, [1,1,1], 0.06);
+      // Subtle lane guide stripe along N-S roads
+      if (r.d > r.w) {
+        const st = M4.create(); M4.translate(st, r.x, 0.052, r.z); M4.scale(st, 0.22, 0.02, r.d * 0.94);
+        drawMesh(UNIT_BOX, st, [0.85, 0.88, 0.92, 0.5], null, 0.28, 0, [1,1,1], 0.1);
+      }
+    }
+
+    // 2) Ally & Enemy Spawn Sanctuaries (Raised Dais + 4 Carved Columns + Floating Beacons)
+    for (const sp of [
+      { x:0, z: 37.0, accent:[0.0, 0.96, 0.83], baseCol:[0.16, 0.26, 0.30] },
+      { x:0, z:-37.0, accent:[1.0, 0.28, 0.32], baseCol:[0.26, 0.16, 0.20] },
+    ]) {
+      // Wide sanctuary floor dais
+      const dais = M4.create(); M4.translate(dais, sp.x, 0.06, sp.z); M4.scale(dais, 14.5, 0.12, 14.5);
+      drawMesh(CYL_TUBE, dais, sp.baseCol, TEX.slateWall, 0.12, 0.35, sp.accent, 0.25);
+      // Glowing outer fountain ring
+      const ring = M4.create(); M4.translate(ring, sp.x, 0.13, sp.z); M4.scale(ring, 15.0, 0.06, 15.0);
+      drawMesh(CYL_TUBE, ring, sp.accent, null, 0.88, 0, [1,1,1], 0.4);
+      // 4 carved sanctuary columns with floating beacon orbs
+      for (const [ox, oz] of [[-5.8,-4.5],[5.8,-4.5],[-5.8,4.5],[5.8,4.5]]) {
+        const cx = sp.x + ox, cz = sp.z + oz;
+        const colM = M4.create(); M4.translate(colM, cx, 2.3, cz); M4.scale(colM, 1.05, 4.6, 1.05);
+        drawMesh(CYL_TUBE, colM, [0.80,0.78,0.72], TEX.sandWall, 0, 0.12, sp.accent, 0.15);
+        const capM = M4.create(); M4.translate(capM, cx, 4.75, cz); M4.scale(capM, 1.45, 0.38, 1.45);
+        drawMesh(UNIT_BOX, capM, [0.20,0.22,0.26], null, 0, 0.3, sp.accent, 0.4);
+        const orbM = M4.create(); M4.translate(orbM, cx, 5.4 + Math.sin(animTime*3.2 + cx)*0.12, cz); M4.scale(orbM, 0.40, 0.40, 0.40);
+        drawMesh(SPHERE, orbM, sp.accent, null, 1.0, 0.4, [1,1,1], 0.9);
+      }
+    }
+
+    // 3) Grand Stone Archways framing Base exits & West/East lanes
+    for (const a of ARCHES) {
+      const half = a.span * 0.5;
+      for (const side of [-1, 1]) {
+        const px = a.x + side * half;
+        const pil = M4.create(); M4.translate(pil, px, a.h * 0.5, a.z); M4.scale(pil, 1.35, a.h, 1.35);
+        drawMesh(UNIT_BOX, pil, [0.82, 0.78, 0.72], TEX.archAccent, 0, 0.08, a.accent, 0.12);
+      }
+      const lint = M4.create(); M4.translate(lint, a.x, a.h + 0.55, a.z); M4.scale(lint, a.span + 2.2, 1.15, 1.55);
+      drawMesh(UNIT_BOX, lint, [0.76, 0.72, 0.66], TEX.sandWall, 0, 0.12, a.accent, 0.18);
+      const trim = M4.create(); M4.translate(trim, a.x, a.h + 0.02, a.z); M4.scale(trim, a.span - 0.8, 0.18, 1.65);
+      drawMesh(UNIT_BOX, trim, a.accent, null, 0.9, 0.2, [1,1,1], 0.6);
+    }
+
+    // 4) Glowing Torch Braziers along Mid Lane & Cross-Lanes
+    for (let i = 0; i < BRAZIERS.length; i++) {
+      const [bx, bz, col] = BRAZIERS[i];
+      const ped = M4.create(); M4.translate(ped, bx, 0.95, bz); M4.scale(ped, 0.72, 1.9, 0.72);
+      drawMesh(CYL_TUBE, ped, [0.18, 0.20, 0.24], TEX.slateWall, 0, 0.3, col, 0.35);
+      const bowl = M4.create(); M4.translate(bowl, bx, 1.95, bz); M4.scale(bowl, 1.1, 0.28, 1.1);
+      drawMesh(CYL_TUBE, bowl, [0.14, 0.14, 0.18], null, 0, 0.4, col, 0.5);
+      const fl = M4.create(); M4.translate(fl, bx, 2.38 + Math.sin(animTime*6 + i)*0.08, bz); M4.scale(fl, 0.34, 0.48 + Math.sin(animTime*9+i)*0.07, 0.34);
+      drawMesh(SPHERE, fl, col, null, 1.0, 0.2, [1,1,1], 0.8);
+    }
+
+    // 5) Floating Jungle Crystal Monoliths
+    for (let i = 0; i < MONOLITHS.length; i++) {
+      const mn = MONOLITHS[i];
+      const base = M4.create(); M4.translate(base, mn.x, 0.5, mn.z); M4.scale(base, 1.6, 1.0, 1.6);
+      drawMesh(CYL_TUBE, base, [0.16, 0.18, 0.22], TEX.slateWall, 0, 0.4, mn.col, 0.4);
+      const cry = M4.create(); M4.translate(cry, mn.x, 2.5 + Math.sin(animTime*2.6 + i)*0.22, mn.z);
+      M4.rotateY(cry, animTime * 1.1 + i); M4.rotateZ(cry, 0.38); M4.scale(cry, 0.72, 1.65, 0.72);
+      drawMesh(UNIT_BOX, cry, mn.col, null, 0.95, 0.8, [1,1,1], 0.95);
+    }
+
+    // 6) Potted Mediterranean Cypress Planter Trees
     for (const [tx, tz] of TREES) {
       const pot = M4.create(); M4.translate(pot, tx, 0.45, tz); M4.scale(pot, 1.5, 0.9, 1.5);
       drawMesh(UNIT_BOX, pot, [0.82,0.72,0.60], TEX.sandWall, 0, 0.04, [1,1,1], 0.04);
@@ -3155,7 +3259,7 @@
       const top = M4.create(); M4.translate(top, tx, 4.7, tz); M4.scale(top, 0.55, 0.9, 0.55);
       drawMesh(SPHERE, top, [0.28,0.56,0.32], null, 0, 0.15, [0.55,0.88,0.45], 0.04);
     }
-    // Swaying cloth banners!
+    // 7) Swaying cloth banners!
     for (let i=0;i<BANNERS.length;i++) {
       const b = BANNERS[i];
       const sway = Math.sin(animTime * 2.2 + i * 1.3) * 0.14;
@@ -3203,7 +3307,12 @@
     const mx=x=>(x+MAP_HALF)*sc, my=z=>(z+MAP_HALF)*sc;
     ctx.clearRect(0,0,S,S); ctx.fillStyle='rgba(18,28,38,0.9)'; ctx.fillRect(0,0,S,S);
     if (gameMode==='moba') {
-      ctx.fillStyle='rgba(0,245,212,0.18)'; ctx.fillRect(mx(-5.5),my(-37),11*sc,74*sc);
+      for (const r of LANE_ROADS) {
+        ctx.fillStyle = r.d < r.w && Math.abs(r.z) < 2 ? 'rgba(0,245,212,0.22)' : 'rgba(148,163,184,0.22)';
+        ctx.fillRect(mx(r.x - r.w/2), my(r.z - r.d/2), r.w*sc, r.d*sc);
+      }
+      ctx.strokeStyle='rgba(0,245,212,0.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mx(0),my(37),7.5*sc,0,Math.PI*2); ctx.stroke();
+      ctx.strokeStyle='rgba(255,70,85,0.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mx(0),my(-37),7.5*sc,0,Math.PI*2); ctx.stroke();
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
         if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':'#FF4655'; ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
