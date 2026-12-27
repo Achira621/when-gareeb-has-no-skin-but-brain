@@ -1417,39 +1417,37 @@
     { x: 8.2,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
   ];
 
-  // === Proper 3-Lane Roadways, Stone Archways, Braziers & Jungle Crystal Monoliths ===
+  // === Unique Biome 3-Lane Roadways, Archways, Braziers & Jungle Landmarks ===
+  // WEST = Emerald Garden (Green), MID = Sunstone Citadel (Gold), EAST = Crimson Foundry (Volcanic Red/Orange)
   const LANE_ROADS = [
-    // 3 main north-south lanes (West, Mid, East)
-    { x:  0,   z:  0, w: 9.0, d: 72.0, col:[0.24, 0.27, 0.31] },
-    { x:-28.5, z:  0, w: 7.5, d: 66.0, col:[0.22, 0.25, 0.29] },
-    { x: 28.5, z:  0, w: 7.5, d: 66.0, col:[0.22, 0.25, 0.29] },
-    // Cross-lane river/mid connectors + Base plazas
-    { x:  0,   z: 18, w: 64.0, d: 6.2, col:[0.21, 0.26, 0.30] },
-    { x:  0,   z:-18, w: 64.0, d: 6.2, col:[0.21, 0.26, 0.30] },
-    { x:  0,   z:  0, w: 58.0, d: 5.0, col:[0.18, 0.30, 0.34] }, // Central River Crossing
+    { x:  0,   z:  0, w: 9.2, d: 72.0, col:[0.36, 0.30, 0.22], stripe:[1.00, 0.80, 0.24], zone:'mid' },   // Sunstone Gold
+    { x:-28.5, z:  0, w: 7.8, d: 66.0, col:[0.13, 0.28, 0.20], stripe:[0.22, 0.96, 0.52], zone:'west' },  // Emerald Garden
+    { x: 28.5, z:  0, w: 7.8, d: 66.0, col:[0.26, 0.14, 0.16], stripe:[1.00, 0.42, 0.12], zone:'east' },  // Crimson Foundry
+    { x:  0,   z: 18, w: 64.0, d: 6.2, col:[0.19, 0.25, 0.30], stripe:[0.00, 0.96, 0.83], zone:'ally' },
+    { x:  0,   z:-18, w: 64.0, d: 6.2, col:[0.24, 0.19, 0.24], stripe:[1.00, 0.28, 0.34], zone:'enemy' },
+    { x:  0,   z:  0, w: 58.0, d: 5.2, col:[0.12, 0.32, 0.40], stripe:[0.28, 0.88, 1.00], zone:'river' }, // Azure River Crossing
   ];
   const ARCHES = [
-    // Ally & Enemy Base grand exit gates
-    { x:  0,   z: 29.0, span: 12.0, h: 6.2, yaw: 0, accent:[0.0, 0.96, 0.83] },
-    { x:  0,   z:-29.0, span: 12.0, h: 6.2, yaw: 0, accent:[1.0, 0.28, 0.32] },
-    // West & East Lane framing arches
-    { x:-28.5, z: 13.0, span:  9.0, h: 5.4, yaw: 0, accent:[0.0, 0.96, 0.83] },
-    { x: 28.5, z: 13.0, span:  9.0, h: 5.4, yaw: 0, accent:[0.0, 0.96, 0.83] },
-    { x:-28.5, z:-13.0, span:  9.0, h: 5.4, yaw: 0, accent:[1.0, 0.28, 0.32] },
-    { x: 28.5, z:-13.0, span:  9.0, h: 5.4, yaw: 0, accent:[1.0, 0.28, 0.32] },
+    { x:  0,   z: 29.0, span: 12.0, h: 6.4, yaw: 0, accent:[0.0, 0.96, 0.83], body:[0.80, 0.86, 0.88] }, // Ally Gate
+    { x:  0,   z:-29.0, span: 12.0, h: 6.4, yaw: 0, accent:[1.0, 0.28, 0.32], body:[0.30, 0.20, 0.22] }, // Enemy Gate
+    { x:-28.5, z: 13.0, span:  9.0, h: 5.5, yaw: 0, accent:[0.22, 0.96, 0.52], body:[0.24, 0.42, 0.30] }, // Emerald Pergola
+    { x:-28.5, z:-13.0, span:  9.0, h: 5.5, yaw: 0, accent:[0.22, 0.96, 0.52], body:[0.24, 0.42, 0.30] },
+    { x: 28.5, z: 13.0, span:  9.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] }, // Foundry Iron Gate
+    { x: 28.5, z:-13.0, span:  9.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] },
   ];
   const BRAZIERS = [
     [-5.5, 22.5, [0.0,0.96,0.83]], [5.5, 22.5, [0.0,0.96,0.83]],
-    [-5.5, 11.0, [1.0,0.72,0.18]], [5.5, 11.0, [1.0,0.72,0.18]],
-    [-5.5, -3.5, [1.0,0.68,0.18]], [5.5, -3.5, [1.0,0.68,0.18]],
-    [-5.5,-22.5, [1.0,0.32,0.28]], [5.5,-22.5, [1.0,0.32,0.28]],
-    [-22.5, 0.0, [0.22,0.95,0.58]], [22.5, 0.0, [0.75,0.42,1.0]],
+    [-5.5, 11.0, [1.0,0.80,0.22]], [5.5, 11.0, [1.0,0.80,0.22]],
+    [-5.5, -3.5, [1.0,0.78,0.20]], [5.5, -3.5, [1.0,0.78,0.20]],
+    [-5.5,-22.5, [1.0,0.28,0.28]], [5.5,-22.5, [1.0,0.28,0.28]],
+    [-33.5,  8.0, [0.22,0.96,0.52]], [-33.5, -8.0, [0.22,0.96,0.52]], // Emerald West
+    [ 33.5,  8.0, [1.00,0.40,0.10]], [ 33.5, -8.0, [1.00,0.40,0.10]], // Foundry East
   ];
   const MONOLITHS = [
-    { x:-21.5, z:  4.5, col:[0.0, 0.96, 0.83] },
-    { x: 21.5, z:  4.5, col:[1.0, 0.65, 0.16] },
-    { x:-21.5, z: -4.5, col:[0.72, 0.38, 1.0] },
-    { x: 21.5, z: -4.5, col:[0.18, 0.95, 0.52] },
+    { x:-21.5, z:  5.0, col:[0.00, 0.92, 1.00] }, // Azure Shrine (West Jungle)
+    { x:-21.5, z: -5.0, col:[0.22, 0.96, 0.56] },
+    { x: 21.5, z:  5.0, col:[0.72, 0.36, 1.00] }, // Violet Ruins (East Jungle)
+    { x: 21.5, z: -5.0, col:[1.00, 0.38, 0.14] },
   ];
 
   // =========================================================================
@@ -3179,15 +3177,60 @@
   }
 
   function renderEnvironmentProps() {
-    // 1) Proper 3-Lane Roadways & Central River Crossing
+    // 1) Unique Biome 3-Lane Roadways & Central Azure River Crossing
     for (const r of LANE_ROADS) {
       const rm = M4.create(); M4.translate(rm, r.x, 0.025, r.z); M4.scale(rm, r.w, 0.04, r.d);
-      drawMesh(UNIT_BOX, rm, r.col, TEX.slateWall, 0.04, 0.08, [1,1,1], 0.06);
-      // Subtle lane guide stripe along N-S roads
-      if (r.d > r.w) {
-        const st = M4.create(); M4.translate(st, r.x, 0.052, r.z); M4.scale(st, 0.22, 0.02, r.d * 0.94);
-        drawMesh(UNIT_BOX, st, [0.85, 0.88, 0.92, 0.5], null, 0.28, 0, [1,1,1], 0.1);
+      drawMesh(UNIT_BOX, rm, r.col, TEX.slateWall, 0.06, 0.12, r.stripe || [1,1,1], 0.10);
+      const isNS = r.d > r.w;
+      const st = M4.create(); M4.translate(st, r.x, 0.052, r.z);
+      M4.scale(st, isNS ? 0.34 : r.w * 0.94, 0.022, isNS ? r.d * 0.94 : 0.28);
+      drawMesh(UNIT_BOX, st, r.stripe || [0.85,0.88,0.92], null, 0.72, 0, [1,1,1], 0.3);
+    }
+
+    // 1b) UNIQUE BIOME LANDMARKS (so every section is instantly recognizable!)
+    // WEST — EMERALD GARDEN: Giant Spirit Canopy Tree (x:-37, z:0)
+    {
+      const tx=-37.5, tz=0;
+      const tr=M4.create(); M4.translate(tr,tx,3.2,tz); M4.scale(tr,1.6,6.4,1.6);
+      drawMesh(CYL_TUBE, tr, [0.34,0.22,0.14], TEX.sandWall, 0, 0.04, [0.22,0.96,0.52], 0.05);
+      const c1=M4.create(); M4.translate(c1,tx,6.8,tz); M4.scale(c1,4.8,2.6,4.8);
+      drawMesh(SPHERE, c1, [0.14,0.58,0.32], null, 0.22, 0.25, [0.22,0.96,0.52], 0.15);
+      const c2=M4.create(); M4.translate(c2,tx,8.4,tz); M4.scale(c2,3.1,2.0,3.1);
+      drawMesh(SPHERE, c2, [0.26,0.82,0.48], null, 0.35, 0.2, [0.6,1,0.75], 0.2);
+    }
+    // WEST JUNGLE — AZURE SHRINE: Glowing Reflecting Pool (x:-21.5, z:0)
+    {
+      const pool=M4.create(); M4.translate(pool,-21.5,0.08,0); M4.scale(pool,6.2,0.08,6.2);
+      drawMesh(CYL_TUBE, pool, [0.06,0.58,0.78,0.88], null, 0.72, 0.6, [0.4,0.95,1], 0.9);
+      const pRing=M4.create(); M4.translate(pRing,-21.5,0.16,0); M4.scale(pRing,6.8,0.12,6.8);
+      drawMesh(CYL_TUBE, pRing, [0.76,0.82,0.86], TEX.slateWall, 0, 0.2, [0.2,0.95,1], 0.3);
+    }
+    // MID — SUNSTONE CITADEL: Towering Golden Sun Halo Monument (x:0, z:0)
+    {
+      for (const side of [-9.5, 9.5]) {
+        const sp=M4.create(); M4.translate(sp,side,4.4,0); M4.scale(sp,1.25,8.8,1.25);
+        drawMesh(CYL_TUBE, sp, [0.84,0.74,0.52], TEX.sandWall, 0.12, 0.35, [1,0.82,0.25], 0.5);
       }
+      const sun=M4.create(); M4.translate(sun,0,9.2+Math.sin(animTime*1.8)*0.22,0); M4.rotateZ(sun,animTime*0.45); M4.scale(sun,3.2,3.2,0.55);
+      drawMesh(CYL_TUBE, sun, [1.0,0.80,0.24], null, 0.95, 0.6, [1,0.96,0.65], 0.95);
+    }
+    // EAST — CRIMSON FOUNDRY: Twin Obsidian Smokestacks & Molten Lava Vat (x:37.5, z:±6 / 0)
+    {
+      for (const sz of [-6.5, 6.5]) {
+        const stk=M4.create(); M4.translate(stk,38.0,5.8,sz); M4.scale(stk,2.2,11.6,2.2);
+        drawMesh(CYL_TUBE, stk, [0.16,0.14,0.16], TEX.slateWall, 0.08, 0.45, [1,0.38,0.10], 0.45);
+        const top=M4.create(); M4.translate(top,38.0,11.6,sz); M4.scale(top,2.45,0.45,2.45);
+        drawMesh(CYL_TUBE, top, [1.0,0.36,0.08], null, 0.95, 0.2, [1,0.85,0.35], 0.8);
+      }
+      const lava=M4.create(); M4.translate(lava,36.8,0.10,0); M4.scale(lava,5.8,0.10,5.8);
+      drawMesh(CYL_TUBE, lava, [1.0,0.34,0.08], null, 0.92 + Math.sin(animTime*4)*0.08, 0.1, [1,0.82,0.25], 0.6);
+    }
+    // EAST JUNGLE — VIOLET RUINS: Floating Amethyst Ring Altar (x:21.5, z:0)
+    {
+      const alt=M4.create(); M4.translate(alt,21.5,0.14,0); M4.scale(alt,5.6,0.24,5.6);
+      drawMesh(CYL_TUBE, alt, [0.22,0.16,0.30], TEX.slateWall, 0.2, 0.4, [0.76,0.38,1.0], 0.5);
+      const vRing=M4.create(); M4.translate(vRing,21.5,2.8+Math.sin(animTime*2.4)*0.18,0); M4.rotateY(vRing,animTime*0.8); M4.scale(vRing,2.6,0.32,2.6);
+      drawMesh(CYL_TUBE, vRing, [0.74,0.36,1.0], null, 0.95, 0.5, [1,0.75,1], 0.9);
     }
 
     // 2) Ally & Enemy Spawn Sanctuaries (Raised Dais + 4 Carved Columns + Floating Beacons)
@@ -3216,13 +3259,14 @@
     // 3) Grand Stone Archways framing Base exits & West/East lanes
     for (const a of ARCHES) {
       const half = a.span * 0.5;
+      const bCol = a.body || [0.82, 0.78, 0.72];
       for (const side of [-1, 1]) {
         const px = a.x + side * half;
         const pil = M4.create(); M4.translate(pil, px, a.h * 0.5, a.z); M4.scale(pil, 1.35, a.h, 1.35);
-        drawMesh(UNIT_BOX, pil, [0.82, 0.78, 0.72], TEX.archAccent, 0, 0.08, a.accent, 0.12);
+        drawMesh(UNIT_BOX, pil, bCol, TEX.archAccent, 0, 0.08, a.accent, 0.12);
       }
       const lint = M4.create(); M4.translate(lint, a.x, a.h + 0.55, a.z); M4.scale(lint, a.span + 2.2, 1.15, 1.55);
-      drawMesh(UNIT_BOX, lint, [0.76, 0.72, 0.66], TEX.sandWall, 0, 0.12, a.accent, 0.18);
+      drawMesh(UNIT_BOX, lint, bCol, TEX.sandWall, 0, 0.12, a.accent, 0.18);
       const trim = M4.create(); M4.translate(trim, a.x, a.h + 0.02, a.z); M4.scale(trim, a.span - 0.8, 0.18, 1.65);
       drawMesh(UNIT_BOX, trim, a.accent, null, 0.9, 0.2, [1,1,1], 0.6);
     }
@@ -3308,17 +3352,39 @@
     ctx.clearRect(0,0,S,S); ctx.fillStyle='rgba(18,28,38,0.9)'; ctx.fillRect(0,0,S,S);
     if (gameMode==='moba') {
       for (const r of LANE_ROADS) {
-        ctx.fillStyle = r.d < r.w && Math.abs(r.z) < 2 ? 'rgba(0,245,212,0.22)' : 'rgba(148,163,184,0.22)';
+        ctx.fillStyle = r.zone==='west' ? 'rgba(34,197,94,0.30)'
+          : r.zone==='mid' ? 'rgba(255,196,46,0.28)'
+          : r.zone==='east' ? 'rgba(249,115,22,0.30)'
+          : r.zone==='river' ? 'rgba(0,220,255,0.24)'
+          : 'rgba(148,163,184,0.20)';
         ctx.fillRect(mx(r.x - r.w/2), my(r.z - r.d/2), r.w*sc, r.d*sc);
       }
       ctx.strokeStyle='rgba(0,245,212,0.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mx(0),my(37),7.5*sc,0,Math.PI*2); ctx.stroke();
       ctx.strokeStyle='rgba(255,70,85,0.7)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mx(0),my(-37),7.5*sc,0,Math.PI*2); ctx.stroke();
+      ctx.font='bold 11px sans-serif';
+      ctx.fillStyle='#4ADE80'; ctx.fillText('W', mx(-28.5)-5, my(0)-8);
+      ctx.fillStyle='#FDE047'; ctx.fillText('MID', mx(0)-11, my(12));
+      ctx.fillStyle='#FB923C'; ctx.fillText('E', mx(28.5)-4, my(0)-8);
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
         if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':'#FF4655'; ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
       }
       if (mobaObjs.enemyCore.alive) { ctx.fillStyle='#FFB703'; ctx.beginPath(); ctx.arc(mx(mobaObjs.enemyCore.x),my(mobaObjs.enemyCore.z),7,0,Math.PI*2); ctx.fill(); }
       ctx.fillStyle='#00F5D4'; ctx.beginPath(); ctx.arc(mx(mobaObjs.allyCore.x),my(mobaObjs.allyCore.z),6.5,0,Math.PI*2); ctx.fill();
+      // Live Zone Name Callout under Minimap!
+      const lbl = document.getElementById('minimap-label');
+      if (lbl) {
+        const px0 = player.x, pz0 = player.z;
+        let zName = 'SUNSTONE CITADEL · MID';
+        if (pz0 > 28) zName = 'ALLY FOUNTAIN';
+        else if (pz0 < -28) zName = 'ENEMY CITADEL';
+        else if (px0 < -24) zName = 'EMERALD GARDEN · WEST';
+        else if (px0 > 24) zName = 'CRIMSON FOUNDRY · EAST';
+        else if (px0 < -14) zName = 'AZURE SHRINE · JUNGLE';
+        else if (px0 > 14) zName = 'VIOLET RUINS · JUNGLE';
+        else if (Math.abs(pz0) < 4) zName = 'RIVER CROSSING';
+        lbl.textContent = zName;
+      }
     } else {
       ctx.fillStyle='rgba(255,183,3,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_A.x),my(SITE_A.z),SITE_A.r*sc,0,Math.PI*2); ctx.fill();
       ctx.fillStyle='rgba(255,70,85,0.28)'; ctx.beginPath(); ctx.arc(mx(SITE_B.x),my(SITE_B.z),SITE_B.r*sc,0,Math.PI*2); ctx.fill();
