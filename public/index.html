@@ -1567,11 +1567,13 @@
         }
       }
       const clips = anims.length ? {
-        idle:   _pickAnimClip(anims, [/idle_gun_pointing/i, /idle_neutral/i, /^idle$/i, /spider_idle/i, /idle/i, /standing/i]) || anims[0],
-        run:    _pickAnimClip(anims, [/^run$/i, /\|run$/i, /running/i, /spider_walk/i, /^walk$/i, /\|walk$/i, /walking/i]) || anims[0],
-        shoot:  _pickAnimClip(anims, [/gun_shoot/i, /\|shoot$/i, /spider_attack/i, /attack/i, /punch/i]),
-        death:  _pickAnimClip(anims, [/death/i]),
+        idle:      _pickAnimClip(anims, [/idle_neutral/i, /^idle$/i, /spider_idle/i, /idle/i, /standing/i]) || anims[0],
+        run:       _pickAnimClip(anims, [/^run$/i, /\|run$/i, /running/i, /spider_walk/i, /^walk$/i, /\|walk$/i, /walking/i]) || anims[0],
+        run_shoot: _pickAnimClip(anims, [/run_shoot/i]),
+        shoot:     _pickAnimClip(anims, [/gun_shoot/i, /\|shoot$/i, /spider_attack/i, /attack/i, /punch/i]),
+        death:     _pickAnimClip(anims, [/death/i]),
       } : null;
+      const isAnimated = !!(clips && anims.length);
 
       function visit(nodeIdx, parentM) {
         const node = j.nodes[nodeIdx];
@@ -1619,7 +1621,7 @@
               const wz = m[2]*x + m[6]*y + m[10]*z + m[14];
               if (wx<minX) minX=wx; if (wy<minY) minY=wy; if (wz<minZ) minZ=wz;
               if (wx>maxX) maxX=wx; if (wy>maxY) maxY=wy; if (wz>maxZ) maxZ=wz;
-              if (canSkin) {
+              if (canSkin || isAnimated) {
                 pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=z;
                 if (nRaw) { norm[i*3]=nRaw[i*3]; norm[i*3+1]=nRaw[i*3+1]; norm[i*3+2]=nRaw[i*3+2]; }
                 else { norm[i*3]=0; norm[i*3+1]=1; norm[i*3+2]=0; }
@@ -1662,7 +1664,7 @@
       if (rotY) M4.rotateY(normMat, rotY);
 
       const parts = rawParts.map(rp => {
-        if (rp.skinIdx < 0) {
+        if (!isAnimated && rp.skinIdx < 0) {
           const p = rp.pos;
           for (let i = 0; i < p.length; i += 3) {
             p[i] = (p[i] - cx) * sc;
@@ -1684,7 +1686,7 @@
         mat: n.matrix ? new Float32Array(n.matrix) : null,
         children: n.children || []
       }));
-      GLB_MODELS[key] = { parts, skins, clips, anims, sceneNodes, nodePose, worldMats, normMat, invMesh: M4.create(), tmpJoint: M4.create() };
+      GLB_MODELS[key] = { parts, skins, clips, anims, isAnimated, sceneNodes, nodePose, worldMats, normMat, tmpRigid: M4.create() };
     } catch (_) {}
   }
   function _evalGLBPose(mdl, clip, t) {
@@ -1732,9 +1734,9 @@
   function drawGLB(key, modelMat, tint = null, emissive = 0, rimAmt = 0.25, rimCol = [1,1,1], spec = 0.25, animName = 'idle', animClock = 0) {
     const mdl = GLB_MODELS[key];
     if (!mdl) return false;
-    const isSkinned = !!(mdl.clips && mdl.skins.length);
+    const isAnim = !!mdl.isAnimated;
     let drawMat = modelMat;
-    if (isSkinned) {
+    if (isAnim) {
       const clip = mdl.clips[animName] || mdl.clips.idle || mdl.anims[0];
       const dur = clip ? clip.dur : 1;
       const t = (animName === 'death' || animName === 'shoot') ? Math.min(dur, Math.max(0, animClock)) : (animClock % dur);
@@ -1747,7 +1749,7 @@
       const c = tint
         ? [part.col[0]*0.55 + tint[0]*0.45, part.col[1]*0.55 + tint[1]*0.45, part.col[2]*0.55 + tint[2]*0.45]
         : part.col;
-      if (isSkinned && part.skinIdx >= 0) {
+      if (isAnim && part.skinIdx >= 0) {
         if (lastSkin !== part.skinIdx) {
           lastSkin = part.skinIdx;
           const sk = mdl.skins[part.skinIdx];
@@ -1759,8 +1761,11 @@
           gl.uniformMatrix4fv(loc.uBones, false, _boneBuf);
         }
         drawMesh(part.mesh, drawMat, c, part.tex, emissive, rimAmt, rimCol, spec, true);
+      } else if (isAnim) {
+        M4.multiply(mdl.tmpRigid, drawMat, mdl.worldMats[part.nodeIdx]);
+        drawMesh(part.mesh, mdl.tmpRigid, c, part.tex, emissive, rimAmt, rimCol, spec, false);
       } else {
-        drawMesh(part.mesh, part.skinIdx >= 0 ? drawMat : modelMat, c, part.tex, emissive, rimAmt, rimCol, spec, false);
+        drawMesh(part.mesh, modelMat, c, part.tex, emissive, rimAmt, rimCol, spec, false);
       }
     }
     return true;
@@ -3684,12 +3689,12 @@
       if (!e.alive && !isShowcase) {
         if (hasDeathClip) { animName = 'death'; animClock = (e.deathT || 0) * (mdl.clips.death.dur || 1); }
         else { M4.translate(gm, 0, 0.16 * Math.min(1, e.deathT||0), 0); M4.rotateX(gm, -Math.PI * 0.48 * Math.min(1, e.deathT||0)); }
+      } else if (isMoving) {
+        animName = ((e.shotAnim || 0) > 0.25 && mdl.clips && mdl.clips.run_shoot) ? 'run_shoot' : 'run';
+        animClock = animTime * 1.15 + idSeed * 0.37;
       } else if ((e.shotAnim || 0) > 0.25 && mdl.clips && mdl.clips.shoot) {
         animName = 'shoot';
         animClock = (1 - e.shotAnim) * (mdl.clips.shoot.dur || 0.4);
-      } else if (isMoving) {
-        animName = 'run';
-        animClock = (e.walkT || animTime * 4) * 0.32;
       }
       if (e.crouch) M4.scale(gm, 1.04, 0.78, 1.04);
       const tint = flash ? [1, 1, 1] : (isShowcase ? ag.accent : (isAlly ? [0.25, 0.92, 0.85] : [1.0, 0.38, 0.42]));
