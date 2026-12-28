@@ -987,10 +987,10 @@
       vec4 lp = vec4(aPos, 1.0);
       vec3 ln = aNorm;
       if (uSkinned > 0.5) {
-        mat4 sm = aWeights.x * uBones[int(aJoints.x)]
-                + aWeights.y * uBones[int(aJoints.y)]
-                + aWeights.z * uBones[int(aJoints.z)]
-                + aWeights.w * uBones[int(aJoints.w)];
+        mat4 sm = aWeights.x * uBones[int(aJoints.x + 0.5)]
+                + aWeights.y * uBones[int(aJoints.y + 0.5)]
+                + aWeights.z * uBones[int(aJoints.z + 0.5)]
+                + aWeights.w * uBones[int(aJoints.w + 0.5)];
         lp = sm * lp;
         ln = mat3(sm[0].xyz, sm[1].xyz, sm[2].xyz) * ln;
       }
@@ -1556,7 +1556,8 @@
               jointsArr = new Float32Array(vCount * 4);
               weightsArr = new Float32Array(vCount * 4);
               for (let i = 0; i < vCount * 4; i += 4) {
-                jointsArr[i]=jr[i]; jointsArr[i+1]=jr[i+1]; jointsArr[i+2]=jr[i+2]; jointsArr[i+3]=jr[i+3];
+                jointsArr[i]=Math.min(MAX_BONES-1,jr[i]); jointsArr[i+1]=Math.min(MAX_BONES-1,jr[i+1]);
+                jointsArr[i+2]=Math.min(MAX_BONES-1,jr[i+2]); jointsArr[i+3]=Math.min(MAX_BONES-1,jr[i+3]);
                 const s = wr[i]+wr[i+1]+wr[i+2]+wr[i+3] || 1;
                 weightsArr[i]=wr[i]/s; weightsArr[i+1]=wr[i+1]/s; weightsArr[i+2]=wr[i+2]/s; weightsArr[i+3]=wr[i+3]/s;
               }
@@ -1704,15 +1705,10 @@
         if (lastSkin !== part.skinIdx) {
           lastSkin = part.skinIdx;
           const sk = mdl.skins[part.skinIdx];
-          _invMat4(mdl.invMesh, mdl.worldMats[part.nodeIdx]);
           for (let j = 0; j < sk.joints.length; j++) {
             const jw = mdl.worldMats[sk.joints[j]];
-            if (sk.ibm) {
-              M4.multiply(mdl.tmpJoint, jw, sk.ibm.subarray(j * 16, j * 16 + 16));
-              M4.multiply(_boneBuf.subarray(j * 16, j * 16 + 16), mdl.invMesh, mdl.tmpJoint);
-            } else {
-              M4.multiply(_boneBuf.subarray(j * 16, j * 16 + 16), mdl.invMesh, jw);
-            }
+            if (sk.ibm) M4.multiply(_boneBuf.subarray(j * 16, j * 16 + 16), jw, sk.ibm.subarray(j * 16, j * 16 + 16));
+            else _boneBuf.set(jw, j * 16);
           }
           gl.uniformMatrix4fv(loc.uBones, false, _boneBuf);
         }
@@ -3380,13 +3376,24 @@
     document.getElementById('damage-vignette').style.opacity=player.dmgFlash.toFixed(2);
 
     const eye=getEyePos();
+    const myCoreObj = isMobaLike() ? (myObjTeam()==='ally' ? mobaObjs.allyCore : mobaObjs.enemyCore) : null;
+    const playerInSpawn = isMobaLike() && (
+      (myCoreObj && Math.hypot(player.x - myCoreObj.x, player.z - myCoreObj.z) < 9.0) ||
+      (myObjTeam()==='ally' ? player.z > 28.5 : player.z < -28.5)
+    );
     for (const e of enemies) {
       if(!e.alive){ e.deathT=Math.min(1,e.deathT+dt*3.5); e.respawnT-=dt; if(e.respawnT<=0 && e.kind!=='boss') Object.assign(e,spawnEnemy(e.id,gameMode==='range'||gameMode==='moba'?{x:e.homeX,z:e.homeZ}:null,e.kind||'hero')); continue; }
       e.hitFlash=Math.max(0,e.hitFlash-dt); e.blindT=Math.max(0,e.blindT-dt); e.slowT=Math.max(0,e.slowT-dt); e.shotAnim=Math.max(0,e.shotAnim-dt*6);
-      const dx=player.x-e.x, dz=player.z-e.z, dist=Math.hypot(dx,dz)||1; e.yaw=Math.atan2(dx,dz);
-      const wallD=rayWorld(e.x,e.y+1.45,e.z,dx/dist,(eye.y-(e.y+1.45))/dist,dz/dist,dist);
-      e.inLOS=player.alive&&wallD>=dist-0.5&&!rayBlockedBySmoke(e.x,e.y+1.45,e.z,eye.x,eye.y,eye.z)&&e.blindT<=0;
+      const dx=player.x-e.x, dz=player.z-e.z, dist=Math.hypot(dx,dz)||1;
+      const hx0 = e.homeX !== undefined ? e.homeX : 0, hz0 = e.homeZ !== undefined ? e.homeZ : 0;
+      const homeDist = Math.hypot(hx0 - e.x, hz0 - e.z);
+      const maxAtkRange = e.kind==='boss' ? 16.5 : (e.kind==='creep' ? 18.0 : 25.0);
+      const maxLeash = e.kind==='boss' ? 16.0 : (e.kind==='hero' ? 30.0 : 22.0);
+      const canEngage = player.alive && !playerInSpawn && dist <= maxAtkRange && (!isMobaLike() || homeDist <= maxLeash);
+      const wallD = canEngage ? rayWorld(e.x,e.y+1.45,e.z,dx/dist,(eye.y-(e.y+1.45))/dist,dz/dist,dist) : 0;
+      e.inLOS = canEngage && wallD>=dist-0.5 && !rayBlockedBySmoke(e.x,e.y+1.45,e.z,eye.x,eye.y,eye.z) && e.blindT<=0;
       if(gameMode==='range'){
+        e.yaw=Math.atan2(dx,dz);
         if(e.id%2===1){ e.strafeT-=dt; if(e.strafeT<=0){e.strafeDir*=-1;e.strafeT=1.6;} e.x=Math.max(e.homeX-2.4,Math.min(e.homeX+2.4,e.x+e.strafeDir*2.4*dt)); e.speed=2.4; e.walkT+=dt*5; }
         else e.speed=0;
         continue;
@@ -3394,17 +3401,34 @@
       const slowMul = e.slowT > 0 ? 0.52 : 1.0;
       e.strafeT-=dt; if(e.strafeT<=0){e.strafeDir*=-1;e.strafeT=0.8+Math.random()*1.1;}
       let mx=0, mz=0;
-      if(e.blindT>0) mx=e.strafeDir*1.8*slowMul;
-      else if(e.inLOS){
+      if(e.blindT>0) {
+        e.yaw=Math.atan2(dx,dz);
+        mx=e.strafeDir*1.8*slowMul;
+      } else if(e.inLOS) {
+        e.yaw=Math.atan2(dx,dz);
         mx=(-dz/dist)*e.strafeDir*2.8*slowMul; mz=(dx/dist)*e.strafeDir*2.8*slowMul;
         e.reactT-=dt; e.shootCD-=dt;
         if(e.reactT<=0&&e.shootCD<=0){
-          e.shootCD=(e.kind==='boss'?0.52:(e.kind==='creep'?1.05:0.68+Math.random()*0.45)); e.shotAnim=1.0; SFX.playShot('enemy');
-          const hit=Math.random()<(dist<14?0.30:0.18);
+          e.shootCD=(e.kind==='boss'?0.62:(e.kind==='creep'?1.10:0.72+Math.random()*0.45)); e.shotAnim=1.0; SFX.playShot('enemy');
+          const hit=Math.random()<(dist<14?0.28:0.16);
           tracers.push({x0:e.x,y0:e.y+1.35*(e.scale||1),z0:e.z,x1:hit?player.x:player.x+(Math.random()-0.5)*2,y1:hit?player.y+1.2:player.y+1.1,z1:hit?player.z:player.z+(Math.random()-0.5)*2,life:0.1,color:e.kind==='boss'?[1,0.72,0.12]:[1,0.32,0.36]});
-          if(hit){ const dmg=e.kind==='boss'?22:(e.kind==='brute'?18:(e.kind==='creep'?8:14+Math.floor(Math.random()*8))); if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.65));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg; player.dmgFlash=0.72; if(player.hp<=0){scoreEnemy++;addKillFeed(e.name,'YOU','ATTACK',false,true);triggerPlayerDeath(e.name,'ATTACK',false,2.2);if(gameMode==='skirmish'&&scoreEnemy>=15)endMatch(false);} }
+          if(hit){ const dmg=e.kind==='boss'?20:(e.kind==='brute'?16:(e.kind==='creep'?8:14+Math.floor(Math.random()*7))); if(player.shield>0){const abs=Math.min(player.shield,Math.round(dmg*0.65));player.shield-=abs;player.hp-=(dmg-abs);}else player.hp-=dmg; player.dmgFlash=0.72; if(player.hp<=0){scoreEnemy++;addKillFeed(e.name,'YOU','ATTACK',false,true);triggerPlayerDeath(e.name,'ATTACK',false,2.2);if(gameMode==='skirmish'&&scoreEnemy>=15)endMatch(false);} }
         }
-      } else { e.reactT=0.34; const tx=player.x, tz=player.z, tdx=tx-e.x, tdz=tz-e.z, td=Math.hypot(tdx,tdz)||1; if(td>6){mx=(tdx/td)*2.9*slowMul;mz=(tdz/td)*2.9*slowMul;} }
+      } else if (!playerInSpawn && (!isMobaLike() || (dist <= maxAtkRange + 6 && homeDist < maxLeash))) {
+        e.reactT=0.34;
+        e.yaw=Math.atan2(dx,dz);
+        if(dist>6){mx=(dx/dist)*2.9*slowMul;mz=(dz/dist)*2.9*slowMul;}
+      } else {
+        // Return to home post & regenerate Boss HP when idle
+        e.reactT=0.34;
+        if (homeDist > 1.2) {
+          e.yaw=Math.atan2(hx0-e.x, hz0-e.z);
+          mx=((hx0-e.x)/homeDist)*2.8*slowMul; mz=((hz0-e.z)/homeDist)*2.8*slowMul;
+        } else {
+          e.yaw=Math.atan2(dx,dz);
+          if (e.kind==='boss' && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + 15 * dt);
+        }
+      }
       const nx=e.x+mx*dt, nz=e.z+mz*dt; let blocked=false;
       for(const c of colliders) if(Math.abs(nx-c.x)<c.w*0.5+0.45&&Math.abs(nz-c.z)<c.d*0.5+0.45&&c.y+c.h*0.5>0.5){blocked=true;break;}
       if(!blocked){e.x=nx;e.z=nz;}else e.strafeDir*=-1;
