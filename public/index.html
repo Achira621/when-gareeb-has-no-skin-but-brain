@@ -397,9 +397,10 @@
   <div id="room-pill"><span id="room-pill-text">ROOM: ----</span><span style="color:#fff">COPY LINK</span></div>
   <div id="spike-banner">BOSS SPAWNED</div>
   <div id="moba-obj-bar">
-    <span>TOWER</span><div class="obj-hp-wrap"><div class="obj-hp-fill" id="obj-tower-fill"></div></div>
+    <span>OUTER</span><div class="obj-hp-wrap"><div class="obj-hp-fill" id="obj-tower-fill"></div></div>
     <span>CORE</span><div class="obj-hp-wrap"><div class="obj-hp-fill core" id="obj-core-fill"></div></div>
   </div>
+  <div id="obj-hint" style="display:none;position:absolute;top:calc(96px + var(--sat));left:50%;transform:translateX(-50%);background:rgba(12,18,26,0.68);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(4px);color:#E2E8F0;padding:3px 12px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:0.10em;text-transform:uppercase;pointer-events:none;white-space:nowrap;">OBJECTIVE</div>
   <div id="levelup-banner">LEVEL UP!</div>
   <div id="moba-bar">
     <span class="lvl-badge" id="lvl-val">LVL 1</span>
@@ -973,14 +974,29 @@
   const gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   if (!gl) { document.body.innerHTML = '<div style="padding:40px;color:#fff">WebGL is required.</div>'; return; }
 
+  const maxVtxVecs = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128;
+  const MAX_BONES = maxVtxVecs >= 220 ? 48 : Math.max(16, Math.floor((maxVtxVecs - 20) / 4));
+
   const VS = `
     attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV;
+    attribute vec4 aJoints; attribute vec4 aWeights;
     uniform mat4 uVP; uniform mat4 uModel;
+    uniform float uSkinned; uniform mat4 uBones[${MAX_BONES}];
     varying vec3 vNorm; varying vec2 vUV; varying vec3 vWorld;
     void main() {
-      vec4 wp = uModel * vec4(aPos, 1.0);
+      vec4 lp = vec4(aPos, 1.0);
+      vec3 ln = aNorm;
+      if (uSkinned > 0.5) {
+        mat4 sm = aWeights.x * uBones[int(aJoints.x)]
+                + aWeights.y * uBones[int(aJoints.y)]
+                + aWeights.z * uBones[int(aJoints.z)]
+                + aWeights.w * uBones[int(aJoints.w)];
+        lp = sm * lp;
+        ln = mat3(sm[0].xyz, sm[1].xyz, sm[2].xyz) * ln;
+      }
+      vec4 wp = uModel * lp;
       vWorld = wp.xyz;
-      vNorm = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm);
+      vNorm = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * ln);
       vUV = aUV;
       gl_Position = uVP * wp;
     }
@@ -1025,12 +1041,15 @@
 
   const loc = {
     aPos: gl.getAttribLocation(prog,'aPos'), aNorm: gl.getAttribLocation(prog,'aNorm'), aUV: gl.getAttribLocation(prog,'aUV'),
+    aJoints: gl.getAttribLocation(prog,'aJoints'), aWeights: gl.getAttribLocation(prog,'aWeights'),
     uVP: gl.getUniformLocation(prog,'uVP'), uModel: gl.getUniformLocation(prog,'uModel'), uTex: gl.getUniformLocation(prog,'uTex'),
+    uSkinned: gl.getUniformLocation(prog,'uSkinned'), uBones: gl.getUniformLocation(prog,'uBones[0]'),
     uColor: gl.getUniformLocation(prog,'uColor'), uCamPos: gl.getUniformLocation(prog,'uCamPos'), uSunDir: gl.getUniformLocation(prog,'uSunDir'),
     uFogColor: gl.getUniformLocation(prog,'uFogColor'), uFogDensity: gl.getUniformLocation(prog,'uFogDensity'),
     uEmissive: gl.getUniformLocation(prog,'uEmissive'), uRimAmt: gl.getUniformLocation(prog,'uRimAmt'),
     uRimColor: gl.getUniformLocation(prog,'uRimColor'), uUseTex: gl.getUniformLocation(prog,'uUseTex'), uSpec: gl.getUniformLocation(prog,'uSpec'),
   };
+  gl.uniform1f(loc.uSkinned, 0.0);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -1253,11 +1272,15 @@
   // =========================================================================
   // 6. 3D GEOMETRY BUILDERS (Box, Outward Sphere, Tapered Cylinder, Disc)
   // =========================================================================
-  function createMesh(verts, norms, uvs, indices) {
-    const m = { count: indices.length };
+  function createMesh(verts, norms, uvs, indices, joints=null, weights=null) {
+    const m = { count: indices.length, skinned: !!(joints && weights) };
     m.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
     m.nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.nbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norms), gl.STATIC_DRAW);
     m.tbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.tbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+    if (m.skinned) {
+      m.jbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.jbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(joints), gl.STATIC_DRAW);
+      m.wbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.wbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(weights), gl.STATIC_DRAW);
+    }
     m.ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
     return m;
   }
@@ -1319,17 +1342,26 @@
   const CYL_TREE   = makeCylinderMesh(0.18, 0.85, 1, 10);
   const SHADOW_SQ  = makePlaneMesh(1, 1);
 
-  let _lastMesh = null, _lastTex = undefined, _lastUseTex = -1;
+  let _lastMesh = null, _lastTex = undefined, _lastUseTex = -1, _lastSkinned = -1;
   function bindMesh(m) {
     if (_lastMesh === m) return;
     _lastMesh = m;
     gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(loc.aPos);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.nbo); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(loc.aNorm);
     gl.bindBuffer(gl.ARRAY_BUFFER, m.tbo); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(loc.aUV);
+    if (m.skinned && loc.aJoints >= 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.jbo); gl.vertexAttribPointer(loc.aJoints, 4, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(loc.aJoints);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.wbo); gl.vertexAttribPointer(loc.aWeights, 4, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(loc.aWeights);
+    } else if (loc.aJoints >= 0) {
+      gl.disableVertexAttribArray(loc.aJoints); gl.disableVertexAttribArray(loc.aWeights);
+      gl.vertexAttrib4f(loc.aJoints, 0, 0, 0, 0); gl.vertexAttrib4f(loc.aWeights, 1, 0, 0, 0);
+    }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo);
   }
-  function drawMesh(mesh, modelMat, color, tex=null, emissive=0, rimAmt=0.08, rimCol=[1,1,1], spec=0.06) {
+  function drawMesh(mesh, modelMat, color, tex=null, emissive=0, rimAmt=0.08, rimCol=[1,1,1], spec=0.06, useSkin=false) {
     bindMesh(mesh);
+    const sk = (useSkin && mesh.skinned) ? 1 : 0;
+    if (_lastSkinned !== sk) { _lastSkinned = sk; gl.uniform1f(loc.uSkinned, sk); }
     gl.uniformMatrix4fv(loc.uModel, false, modelMat);
     gl.uniform4f(loc.uColor, color[0], color[1], color[2], color.length>3?color[3]:1);
     gl.uniform1f(loc.uEmissive, emissive);
@@ -1349,6 +1381,7 @@
   // 6B. PURE-WEBGL2/1 GLB (glTF 2.0) LOADER (Multi-source 3D Assets)
   // =========================================================================
   const GLB_MODELS = {};
+  const _boneBuf = new Float32Array(MAX_BONES * 16);
   function _quatToMat4(q, t, s) {
     const x=q[0], y=q[1], z=q[2], w=q[3];
     const x2=x+x, y2=y+y, z2=z+z;
@@ -1362,25 +1395,46 @@
       t[0], t[1], t[2], 1
     ]);
   }
+  function _invMat4(out, m) {
+    const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],
+          a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+    const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10, b03=a01*a12-a02*a11,
+          b04=a01*a13-a03*a11, b05=a02*a13-a03*a12, b06=a20*a31-a21*a30, b07=a20*a32-a22*a30,
+          b08=a20*a33-a23*a30, b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+    let det = b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+    if (!det) { M4.identity(out); return out; }
+    det = 1/det;
+    out[0]=(a11*b11-a12*b10+a13*b09)*det; out[1]=(a02*b10-a01*b11-a03*b09)*det;
+    out[2]=(a31*b05-a32*b04+a33*b03)*det; out[3]=(a22*b04-a21*b05-a23*b03)*det;
+    out[4]=(a12*b08-a10*b11-a13*b07)*det; out[5]=(a00*b11-a02*b08+a03*b07)*det;
+    out[6]=(a32*b02-a30*b05-a33*b01)*det; out[7]=(a20*b05-a22*b02+a23*b01)*det;
+    out[8]=(a10*b10-a11*b08+a13*b06)*det; out[9]=(a01*b08-a00*b10-a03*b06)*det;
+    out[10]=(a30*b04-a31*b02+a33*b00)*det; out[11]=(a21*b02-a20*b04-a23*b00)*det;
+    out[12]=(a11*b07-a10*b09-a12*b06)*det; out[13]=(a00*b09-a01*b07+a02*b06)*det;
+    out[14]=(a31*b01-a30*b03-a32*b00)*det; out[15]=(a20*b03-a21*b01+a22*b00)*det;
+    return out;
+  }
   function _readAccessor(j, bin, accIdx) {
     const acc = j.accessors[accIdx];
     const bv = j.bufferViews[acc.bufferView];
-    const comps = ({ SCALAR:1, VEC2:2, VEC3:3, VEC4:4 })[acc.type] || 1;
+    const comps = ({ SCALAR:1, VEC2:2, VEC3:3, VEC4:4, MAT4:16 })[acc.type] || 1;
     const cType = acc.componentType;
     const compSize = cType===5126 ? 4 : (cType===5123||cType===5122 ? 2 : (cType===5125 ? 4 : 1));
     const stride = bv.byteStride || (comps * compSize);
     const base = (bv.byteOffset || 0) + (acc.byteOffset || 0);
     const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
-    const out = cType===5126 ? new Float32Array(acc.count * comps)
+    const normDiv = acc.normalized ? (cType===5121?255:(cType===5123?65535:(cType===5120?127:(cType===5122?32767:1)))) : 1;
+    const out = (cType===5126 || acc.normalized) ? new Float32Array(acc.count * comps)
               : (cType===5125 ? new Uint32Array(acc.count * comps) : new Uint16Array(acc.count * comps));
     for (let i = 0; i < acc.count; i++) {
       const off = base + i * stride;
       for (let c = 0; c < comps; c++) {
         const p = off + c * compSize;
-        out[i*comps + c] = cType===5126 ? dv.getFloat32(p, true)
+        let v = cType===5126 ? dv.getFloat32(p, true)
           : (cType===5123 ? dv.getUint16(p, true)
           : (cType===5125 ? dv.getUint32(p, true)
-          : (cType===5121 ? dv.getUint8(p) : dv.getInt16(p, true))));
+          : (cType===5121 ? dv.getUint8(p) : (cType===5120 ? dv.getInt8(p) : dv.getInt16(p, true)))));
+        out[i*comps + c] = normDiv > 1 ? v / normDiv : v;
       }
     }
     return out;
@@ -1418,6 +1472,13 @@
     img.src = url;
     return t;
   }
+  function _pickAnimClip(anims, patterns) {
+    for (const pat of patterns) {
+      const f = anims.find(a => pat.test(a.name));
+      if (f) return f;
+    }
+    return null;
+  }
   async function loadGLB(key, url, targetHeight = 1.85, rotY = 0) {
     try {
       const res = await fetch(url);
@@ -1436,11 +1497,40 @@
       const texCache = {};
       const rawParts = [];
       let minX=1e9, minY=1e9, minZ=1e9, maxX=-1e9, maxY=-1e9, maxZ=-1e9;
+
+      // Parse skins & animations if present
+      const skins = (j.skins || []).map(sk => {
+        const ibm = sk.inverseBindMatrices !== undefined ? _readAccessor(j, bin, sk.inverseBindMatrices) : null;
+        return { joints: sk.joints || [], ibm };
+      });
+      const hasSkins = skins.length > 0 && skins.every(s => s.joints.length <= MAX_BONES);
+      const anims = [];
+      if (hasSkins && j.animations) {
+        for (const a of j.animations) {
+          let dur = 0.01;
+          const channels = [];
+          for (const ch of (a.channels || [])) {
+            if (ch.target.node === undefined) continue;
+            const smp = a.samplers[ch.sampler];
+            const times = _readAccessor(j, bin, smp.input);
+            const vals = _readAccessor(j, bin, smp.output);
+            if (times.length && times[times.length - 1] > dur) dur = times[times.length - 1];
+            channels.push({ node: ch.target.node, path: ch.target.path, times, vals });
+          }
+          anims.push({ name: a.name || '', dur, channels });
+        }
+      }
+      const clips = anims.length ? {
+        idle:   _pickAnimClip(anims, [/idle_gun_pointing/i, /idle_neutral/i, /^idle$/i, /spider_idle/i, /idle/i, /standing/i]) || anims[0],
+        run:    _pickAnimClip(anims, [/^run$/i, /\|run$/i, /running/i, /spider_walk/i, /^walk$/i, /\|walk$/i, /walking/i]) || anims[0],
+        shoot:  _pickAnimClip(anims, [/gun_shoot/i, /\|shoot$/i, /spider_attack/i, /attack/i, /punch/i]),
+        death:  _pickAnimClip(anims, [/death/i]),
+      } : null;
+
       function visit(nodeIdx, parentM) {
         const node = j.nodes[nodeIdx];
-        let local;
-        if (node.matrix) local = new Float32Array(node.matrix);
-        else local = _quatToMat4(node.rotation||[0,0,0,1], node.translation||[0,0,0], node.scale||[1,1,1]);
+        const local = node.matrix ? new Float32Array(node.matrix)
+          : _quatToMat4(node.rotation||[0,0,0,1], node.translation||[0,0,0], node.scale||[1,1,1]);
         const world = M4.create();
         M4.multiply(world, parentM, local);
         if (node.mesh !== undefined) {
@@ -1457,6 +1547,20 @@
             let idxRaw;
             if (prim.indices !== undefined) idxRaw = _readAccessor(j, bin, prim.indices);
             else { idxRaw = new Uint16Array(vCount); for (let i=0;i<vCount;i++) idxRaw[i]=i; }
+
+            const canSkin = hasSkins && node.skin !== undefined && prim.attributes.JOINTS_0 !== undefined && prim.attributes.WEIGHTS_0 !== undefined;
+            let jointsArr = null, weightsArr = null;
+            if (canSkin) {
+              const jr = _readAccessor(j, bin, prim.attributes.JOINTS_0);
+              const wr = _readAccessor(j, bin, prim.attributes.WEIGHTS_0);
+              jointsArr = new Float32Array(vCount * 4);
+              weightsArr = new Float32Array(vCount * 4);
+              for (let i = 0; i < vCount * 4; i += 4) {
+                jointsArr[i]=jr[i]; jointsArr[i+1]=jr[i+1]; jointsArr[i+2]=jr[i+2]; jointsArr[i+3]=jr[i+3];
+                const s = wr[i]+wr[i+1]+wr[i+2]+wr[i+3] || 1;
+                weightsArr[i]=wr[i]/s; weightsArr[i+1]=wr[i+1]/s; weightsArr[i+2]=wr[i+2]/s; weightsArr[i+3]=wr[i+3]/s;
+              }
+            }
             const pos = new Float32Array(posRaw.length);
             const norm = new Float32Array(posRaw.length);
             const uv = uvRaw ? new Float32Array(uvRaw) : new Float32Array(vCount * 2);
@@ -1466,15 +1570,21 @@
               const wx = m[0]*x + m[4]*y + m[8]*z + m[12];
               const wy = m[1]*x + m[5]*y + m[9]*z + m[13];
               const wz = m[2]*x + m[6]*y + m[10]*z + m[14];
-              pos[i*3]=wx; pos[i*3+1]=wy; pos[i*3+2]=wz;
               if (wx<minX) minX=wx; if (wy<minY) minY=wy; if (wz<minZ) minZ=wz;
               if (wx>maxX) maxX=wx; if (wy>maxY) maxY=wy; if (wz>maxZ) maxZ=wz;
-              if (nRaw) {
-                const nx=nRaw[i*3], ny=nRaw[i*3+1], nz=nRaw[i*3+2];
-                const wnx=m[0]*nx+m[4]*ny+m[8]*nz, wny=m[1]*nx+m[5]*ny+m[9]*nz, wnz=m[2]*nx+m[6]*ny+m[10]*nz;
-                const nl = Math.hypot(wnx, wny, wnz) || 1;
-                norm[i*3]=wnx/nl; norm[i*3+1]=wny/nl; norm[i*3+2]=wnz/nl;
-              } else { norm[i*3]=0; norm[i*3+1]=1; norm[i*3+2]=0; }
+              if (canSkin) {
+                pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=z;
+                if (nRaw) { norm[i*3]=nRaw[i*3]; norm[i*3+1]=nRaw[i*3+1]; norm[i*3+2]=nRaw[i*3+2]; }
+                else { norm[i*3]=0; norm[i*3+1]=1; norm[i*3+2]=0; }
+              } else {
+                pos[i*3]=wx; pos[i*3+1]=wy; pos[i*3+2]=wz;
+                if (nRaw) {
+                  const nx=nRaw[i*3], ny=nRaw[i*3+1], nz=nRaw[i*3+2];
+                  const wnx=m[0]*nx+m[4]*ny+m[8]*nz, wny=m[1]*nx+m[5]*ny+m[9]*nz, wnz=m[2]*nx+m[6]*ny+m[10]*nz;
+                  const nl = Math.hypot(wnx, wny, wnz) || 1;
+                  norm[i*3]=wnx/nl; norm[i*3+1]=wny/nl; norm[i*3+2]=wnz/nl;
+                } else { norm[i*3]=0; norm[i*3+1]=1; norm[i*3+2]=0; }
+              }
             }
             const mat = prim.material !== undefined ? j.materials[prim.material] : null;
             const pbr = mat && mat.pbrMetallicRoughness ? mat.pbrMetallicRoughness : {};
@@ -1485,7 +1595,7 @@
               if (texCache[ti] === undefined) texCache[ti] = _loadGLBTex(j, bin, ti);
               tex = texCache[ti];
             }
-            rawParts.push({ pos, norm, uv, idx: idxRaw, col, tex });
+            rawParts.push({ pos, norm, uv, idx: idxRaw, col, tex, joints: jointsArr, weights: weightsArr, skinIdx: canSkin ? node.skin : -1, nodeIdx });
           }
         }
         if (node.children) for (const ch of node.children) visit(ch, world);
@@ -1493,31 +1603,123 @@
       const rootM = M4.create();
       if (rotY) M4.rotateY(rootM, rotY);
       const scene = j.scenes ? j.scenes[j.scene || 0] : { nodes: [0] };
-      for (const n of (scene.nodes || [])) visit(n, rootM);
+      const sceneNodes = scene.nodes || [];
+      for (const n of sceneNodes) visit(n, rootM);
       if (!rawParts.length) return;
       const h = Math.max(0.001, maxY - minY);
       const sc = targetHeight / h;
       const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
+      const normMat = M4.create();
+      M4.translate(normMat, -cx * sc, -minY * sc, -cz * sc);
+      M4.scale(normMat, sc, sc, sc);
+      if (rotY) M4.rotateY(normMat, rotY);
+
       const parts = rawParts.map(rp => {
-        const p = rp.pos;
-        for (let i = 0; i < p.length; i += 3) {
-          p[i] = (p[i] - cx) * sc;
-          p[i+1] = (p[i+1] - minY) * sc;
-          p[i+2] = (p[i+2] - cz) * sc;
+        if (rp.skinIdx < 0) {
+          const p = rp.pos;
+          for (let i = 0; i < p.length; i += 3) {
+            p[i] = (p[i] - cx) * sc;
+            p[i+1] = (p[i+1] - minY) * sc;
+            p[i+2] = (p[i+2] - cz) * sc;
+          }
         }
-        return { mesh: createMesh(p, rp.norm, rp.uv, rp.idx), col: rp.col, tex: rp.tex };
+        return {
+          mesh: createMesh(rp.pos, rp.norm, rp.uv, rp.idx, rp.joints, rp.weights),
+          col: rp.col, tex: rp.tex, skinIdx: rp.skinIdx, nodeIdx: rp.nodeIdx
+        };
       });
-      GLB_MODELS[key] = { parts };
+      const nodeCount = (j.nodes || []).length;
+      const worldMats = Array.from({ length: nodeCount }, () => M4.create());
+      const nodePose = (j.nodes || []).map(n => ({
+        t: n.translation ? [n.translation[0], n.translation[1], n.translation[2]] : [0,0,0],
+        r: n.rotation ? [n.rotation[0], n.rotation[1], n.rotation[2], n.rotation[3]] : [0,0,0,1],
+        s: n.scale ? [n.scale[0], n.scale[1], n.scale[2]] : [1,1,1],
+        mat: n.matrix ? new Float32Array(n.matrix) : null,
+        children: n.children || []
+      }));
+      GLB_MODELS[key] = { parts, skins, clips, anims, sceneNodes, nodePose, worldMats, normMat, invMesh: M4.create(), tmpJoint: M4.create() };
     } catch (_) {}
   }
-  function drawGLB(key, modelMat, tint = null, emissive = 0, rimAmt = 0.25, rimCol = [1,1,1], spec = 0.25) {
+  function _evalGLBPose(mdl, clip, t) {
+    const np = mdl.nodePose;
+    const poseT = new Array(np.length), poseR = new Array(np.length), poseS = new Array(np.length);
+    for (let i = 0; i < np.length; i++) {
+      poseT[i] = np[i].t; poseR[i] = np[i].r; poseS[i] = np[i].s;
+    }
+    if (clip) {
+      for (const ch of clip.channels) {
+        const ts = ch.times, vs = ch.vals, len = ts.length;
+        if (!len) continue;
+        let k0 = 0;
+        if (t >= ts[len - 1]) k0 = len - 1;
+        else { while (k0 < len - 2 && ts[k0 + 1] <= t) k0++; }
+        const k1 = Math.min(len - 1, k0 + 1);
+        const dt = ts[k1] - ts[k0];
+        const a = dt > 1e-5 ? Math.max(0, Math.min(1, (t - ts[k0]) / dt)) : 0;
+        if (ch.path === 'translation') {
+          const i0 = k0*3, i1 = k1*3;
+          poseT[ch.node] = [vs[i0]+(vs[i1]-vs[i0])*a, vs[i0+1]+(vs[i1+1]-vs[i0+1])*a, vs[i0+2]+(vs[i1+2]-vs[i0+2])*a];
+        } else if (ch.path === 'scale') {
+          const i0 = k0*3, i1 = k1*3;
+          poseS[ch.node] = [vs[i0]+(vs[i1]-vs[i0])*a, vs[i0+1]+(vs[i1+1]-vs[i0+1])*a, vs[i0+2]+(vs[i1+2]-vs[i0+2])*a];
+        } else if (ch.path === 'rotation') {
+          const i0 = k0*4, i1 = k1*4;
+          let bx=vs[i1], by=vs[i1+1], bz=vs[i1+2], bw=vs[i1+3];
+          const dot = vs[i0]*bx + vs[i0+1]*by + vs[i0+2]*bz + vs[i0+3]*bw;
+          if (dot < 0) { bx=-bx; by=-by; bz=-bz; bw=-bw; }
+          let rx=vs[i0]+(bx-vs[i0])*a, ry=vs[i0+1]+(by-vs[i0+1])*a, rz=vs[i0+2]+(bz-vs[i0+2])*a, rw=vs[i0+3]+(bw-vs[i0+3])*a;
+          const rl = Math.hypot(rx, ry, rz, rw) || 1;
+          poseR[ch.node] = [rx/rl, ry/rl, rz/rl, rw/rl];
+        }
+      }
+    }
+    const wm = mdl.worldMats;
+    function walk(idx, parent) {
+      const local = np[idx].mat || _quatToMat4(poseR[idx], poseT[idx], poseS[idx]);
+      if (parent) M4.multiply(wm[idx], parent, local);
+      else wm[idx].set(local);
+      for (const ch of np[idx].children) walk(ch, wm[idx]);
+    }
+    for (const root of mdl.sceneNodes) walk(root, null);
+  }
+  function drawGLB(key, modelMat, tint = null, emissive = 0, rimAmt = 0.25, rimCol = [1,1,1], spec = 0.25, animName = 'idle', animClock = 0) {
     const mdl = GLB_MODELS[key];
     if (!mdl) return false;
+    const isSkinned = !!(mdl.clips && mdl.skins.length);
+    let drawMat = modelMat;
+    if (isSkinned) {
+      const clip = mdl.clips[animName] || mdl.clips.idle || mdl.anims[0];
+      const dur = clip ? clip.dur : 1;
+      const t = (animName === 'death' || animName === 'shoot') ? Math.min(dur, Math.max(0, animClock)) : (animClock % dur);
+      _evalGLBPose(mdl, clip, t);
+      drawMat = M4.create();
+      M4.multiply(drawMat, modelMat, mdl.normMat);
+    }
+    let lastSkin = -2;
     for (const part of mdl.parts) {
       const c = tint
         ? [part.col[0]*0.55 + tint[0]*0.45, part.col[1]*0.55 + tint[1]*0.45, part.col[2]*0.55 + tint[2]*0.45]
         : part.col;
-      drawMesh(part.mesh, modelMat, c, part.tex, emissive, rimAmt, rimCol, spec);
+      if (isSkinned && part.skinIdx >= 0) {
+        if (lastSkin !== part.skinIdx) {
+          lastSkin = part.skinIdx;
+          const sk = mdl.skins[part.skinIdx];
+          _invMat4(mdl.invMesh, mdl.worldMats[part.nodeIdx]);
+          for (let j = 0; j < sk.joints.length; j++) {
+            const jw = mdl.worldMats[sk.joints[j]];
+            if (sk.ibm) {
+              M4.multiply(mdl.tmpJoint, jw, sk.ibm.subarray(j * 16, j * 16 + 16));
+              M4.multiply(_boneBuf.subarray(j * 16, j * 16 + 16), mdl.invMesh, mdl.tmpJoint);
+            } else {
+              M4.multiply(_boneBuf.subarray(j * 16, j * 16 + 16), mdl.invMesh, jw);
+            }
+          }
+          gl.uniformMatrix4fv(loc.uBones, false, _boneBuf);
+        }
+        drawMesh(part.mesh, drawMat, c, part.tex, emissive, rimAmt, rimCol, spec, true);
+      } else {
+        drawMesh(part.mesh, part.skinIdx >= 0 ? drawMat : modelMat, c, part.tex, emissive, rimAmt, rimCol, spec, false);
+      }
     }
     return true;
   }
@@ -1561,61 +1763,60 @@
   addBox(-35,8.0, 36,10,16,8,'sandWall',[0.92,0.86,0.8],6);
   addBox( 35,8.0, 36,10,16,8,'archAccent',[1,1,1],6);
 
-  // Asymmetric 3-Lane Divider Walls (West = tighter curving flank, East = wider open brawl lane)
-  addBox(-14.0,2.6, 12.5, 2.0,5.2,10.5,'archAccent',[1,1,1],5);
-  addBox( 17.5,2.6,  7.0, 2.0,5.2, 6.5,'archAccent',[1,1,1],5);
-  addBox(-14.0,2.6, -7.5, 2.0,5.2, 7.5,'sandWall',[1,1,1],5);
-  addBox( 17.5,2.6,-13.5, 2.0,5.2,10.5,'sandWall',[1,1,1],5);
+  // Asymmetric 3-Lane Divider Walls (spaced wider so Mid Plaza is open and readable!)
+  addBox(-19.5,2.6, 14.5, 2.0,5.2,7.5,'archAccent',[1,1,1],5);
+  addBox( 20.0,2.6, 11.5, 2.0,5.2,6.5,'archAccent',[1,1,1],5);
+  addBox(-19.5,2.6,-12.0, 2.0,5.2,7.0,'sandWall',[1,1,1],5);
+  addBox( 20.0,2.6,-14.5, 2.0,5.2,7.5,'sandWall',[1,1,1],5);
 
-  // Mid courtyard: slightly off-center Citadel blocker + staggered chicane cover (prevents spawn-to-nexus sniping)
-  addBox(-1.2,2.8,  5.5, 6.2,5.6,2.2,'archAccent',[1,1,1],3);
-  addBox(-5.0,2.2, 19.5, 5.2,4.4,1.6,'sandWall',[1,1,1],3);
-  addBox( 5.4,2.2,-19.0, 5.4,4.4,1.6,'slateWall',[1,1,1],3);
-  addBox(-6.6,0.65, 14.5,2.2,1.3,2.0,'woodCrate');
-  addBox( 7.0,0.65, 16.8,2.4,1.3,2.0,'radCrate');
-  addBox(-8.0,0.75, -1.5,2.2,1.5,2.2,'radCrate');
-  addBox( 6.4,0.75,  2.2,2.4,1.5,2.2,'woodCrate');
+  // Base approach sightline baffles (prevents spawn-to-core sniping while keeping center wide open)
+  addBox(-4.2,2.2, 18.5, 5.0,4.4,1.6,'sandWall',[1,1,1],3);
+  addBox( 4.6,2.2,-18.5, 5.0,4.4,1.6,'slateWall',[1,1,1],3);
+  addBox(-9.5,0.65, 16.5,2.2,1.3,2.0,'woodCrate');
+  addBox( 9.8,0.65,-16.5,2.4,1.3,2.0,'radCrate');
 
-  // Outer Tower peeking pillars (staggered asymmetrically around tower at (0, -8))
-  addBox(-5.8,2.0, -6.5,1.8,4.0,1.8,'slateWall',[1,1,1],2);
-  addBox( 8.2,2.0, -9.8,2.0,4.0,1.8,'slateWall',[1,1,1],2);
+  // Outer Nexus peeking pillars (wide spacing around (0, -8))
+  addBox(-7.8,2.0, -7.2,1.8,4.0,1.8,'slateWall',[1,1,1],2);
+  addBox( 8.6,2.0, -9.2,1.8,4.0,1.8,'slateWall',[1,1,1],2);
 
-  // West & East Jungle flank cover (West = sneaky cubby, East = open foundry duel)
-  addBox(-31.5,2.4, -7.5, 2.2,4.8,6.0,'slateWall',[1,1,1],4);
-  addBox( 27.5,2.4,  2.5, 2.0,4.8,6.2,'slateWall',[1,1,1],4);
-  addBox(-29.5,0.85,18.0, 2.4,1.7,2.4,'woodCrate');
-  addBox( 32.0,0.85,10.0, 2.6,1.7,2.4,'radCrate');
-  addBox(-25.5,0.85,-17.5,2.4,1.7,2.4,'radCrate');
-  addBox( 31.5,0.85,-16.5,2.4,1.7,2.4,'woodCrate');
+  // West & East Lane + Jungle flank cover (spread across outer lanes!)
+  addBox(-32.0,2.4, -7.5, 2.2,4.8,6.0,'slateWall',[1,1,1],4);
+  addBox( 28.5,2.4,  3.5, 2.0,4.8,6.0,'slateWall',[1,1,1],4);
+  addBox(-32.0,0.85, 18.5, 2.4,1.7,2.4,'woodCrate');
+  addBox( 33.0,0.85, 12.0, 2.6,1.7,2.4,'radCrate');
+  addBox(-27.0,0.85,-18.0, 2.4,1.7,2.4,'radCrate');
+  addBox( 32.5,0.85,-17.0, 2.4,1.7,2.4,'woodCrate');
+  addBox(-23.5,0.85, 26.5, 2.2,1.6,2.2,'radCrate');
+  addBox( 23.5,0.85,-26.5, 2.2,1.6,2.2,'woodCrate');
 
-  // Inner Tower defense bastions (asymmetric framing of West (-16,-24) & East (16,-24) towers)
-  addBox(-20.2,2.1,-21.5,1.8,4.2,4.4,'archAccent',[1,1,1],4);
-  addBox( 24.0,2.1,-25.5,1.8,4.2,5.6,'archAccent',[1,1,1],4);
+  // Inner Nexus defense bastions (asymmetric framing of West (-16,-24) & East (16,-24))
+  addBox(-22.0,2.1,-22.5,1.8,4.2,4.4,'archAccent',[1,1,1],4);
+  addBox( 24.5,2.1,-25.5,1.8,4.2,5.0,'archAccent',[1,1,1],4);
 
   // Enemy Core Sanctuary pillars + staggered front baffle wall (must enter Citadel to shoot Core!)
   addBox( 1.2,2.2,-30.8,5.8,4.4,1.6,'sandWall',[1,1,1],3);
-  addBox(-9.0,2.2,-33.0,2.0,4.4,2.0,'archAccent',[1,1,1],3);
-  addBox( 7.6,2.2,-34.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
+  addBox(-9.5,2.2,-33.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
+  addBox( 8.2,2.2,-34.5,2.0,4.4,2.0,'archAccent',[1,1,1],3);
 
   // Ally Base Fountain pillars & crossfire cover (framing (0,+37))
-  addBox(-9.2,1.8,31.2,4.8,3.6,1.6,'sandWall',[1,1,1],4);
-  addBox( 7.6,1.8,32.4,4.4,3.6,1.6,'sandWall',[1,1,1],4);
-  addBox(-7.4,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
-  addBox( 7.0,1.6,36.2,1.6,3.2,1.6,'slateWall',[1,1,1],2);
+  addBox(-9.6,1.8,31.2,4.8,3.6,1.6,'sandWall',[1,1,1],4);
+  addBox( 8.0,1.8,32.4,4.4,3.6,1.6,'sandWall',[1,1,1],4);
+  addBox(-7.8,1.6,37.0,1.6,3.2,1.6,'slateWall',[1,1,1],2);
+  addBox( 7.4,1.6,36.2,1.6,3.2,1.6,'slateWall',[1,1,1],2);
 
   const SITE_A = { x:-28, z:-17, r:5.0 }, SITE_B = { x:26, z:-19, r:5.0 };
   const siteMesh = makeBoxMesh(7, 0.04, 7, 1, 1);
   const siteAMat = M4.create(); M4.translate(siteAMat, SITE_A.x, 0.02, SITE_A.z);
   const siteBMat = M4.create(); M4.translate(siteBMat, SITE_B.x, 0.02, SITE_B.z);
 
-  const TREES = [[-19,25],[21,23],[-37,-20],[36,-25],[-16,-36],[20,-35],[-38,21],[37,24],[-11,27],[12,26]];
+  const TREES = [[-22,26],[23,24],[-38,-22],[37,-25],[-18,-36],[21,-35],[-38,22],[37,25],[-12,28],[13,27]];
   const BANNERS = [
-    { x:-14.0, y:4.4, z: 7.2, tex:TEX.bannerTeal, yaw:0 },
-    { x: 17.5, y:4.4, z: 3.6, tex:TEX.bannerRed, yaw:0 },
-    { x:-14.0, y:4.4, z:-3.6, tex:TEX.bannerRed, yaw:0 },
-    { x: 17.5, y:4.4, z:-8.2, tex:TEX.bannerTeal, yaw:0 },
-    { x:-9.0,  y:4.0, z:-31.9, tex:TEX.bannerRed, yaw:0 },
-    { x: 7.6,  y:4.0, z:-33.4, tex:TEX.bannerRed, yaw:0 },
+    { x:-19.5, y:4.4, z:10.7, tex:TEX.bannerTeal, yaw:0 },
+    { x: 20.0, y:4.4, z: 8.2, tex:TEX.bannerRed, yaw:0 },
+    { x:-19.5, y:4.4, z:-8.5, tex:TEX.bannerRed, yaw:0 },
+    { x: 20.0, y:4.4, z:-10.7, tex:TEX.bannerTeal, yaw:0 },
+    { x:-9.5,  y:4.0, z:-32.4, tex:TEX.bannerRed, yaw:0 },
+    { x: 8.2,  y:4.0, z:-33.4, tex:TEX.bannerRed, yaw:0 },
   ];
 
   // === Unique Biome 3-Lane Roadways, Archways, Braziers & Jungle Landmarks ===
@@ -1637,18 +1838,16 @@
     { x: 27.5, z:-14.5, span: 10.0, h: 5.5, yaw: 0, accent:[1.00, 0.42, 0.12], body:[0.24, 0.18, 0.18] },
   ];
   const BRAZIERS = [
-    [-5.8, 22.8, [0.0,0.96,0.83]], [5.4, 21.8, [0.0,0.96,0.83]],
-    [-6.0, 10.5, [1.0,0.80,0.22]], [5.5, 12.0, [1.0,0.80,0.22]],
-    [-5.5, -4.5, [1.0,0.78,0.20]], [6.0, -2.5, [1.0,0.78,0.20]],
-    [-5.8,-21.8, [1.0,0.28,0.28]], [5.5,-23.2, [1.0,0.28,0.28]],
-    [-34.8,  9.5, [0.22,0.96,0.52]], [-34.8, -6.5, [0.22,0.96,0.52]], // Emerald West
-    [ 33.0,  7.0, [1.00,0.40,0.10]], [ 33.0, -9.5, [1.00,0.40,0.10]], // Foundry East
+    [-7.5, 24.5, [0.0,0.96,0.83]], [7.5, 24.5, [0.0,0.96,0.83]],
+    [-7.5,-24.5, [1.0,0.28,0.28]], [7.5,-24.5, [1.0,0.28,0.28]],
+    [-35.5, 11.5, [0.22,0.96,0.52]], [-35.5, -9.5, [0.22,0.96,0.52]], // Emerald West
+    [ 33.5, 10.0, [1.00,0.40,0.10]], [ 33.5,-12.0, [1.00,0.40,0.10]], // Foundry East
   ];
   const MONOLITHS = [
-    { x:-21.5, z:  6.0, col:[0.00, 0.92, 1.00] }, // Azure Shrine (West Jungle)
-    { x:-22.5, z: -6.0, col:[0.22, 0.96, 0.56] },
-    { x: 21.0, z:  4.0, col:[0.72, 0.36, 1.00] }, // Violet Ruins (East Jungle)
-    { x: 22.0, z: -7.0, col:[1.00, 0.38, 0.14] },
+    { x:-24.5, z: 10.0, col:[0.00, 0.92, 1.00] }, // Azure Shrine (West Jungle)
+    { x:-24.5, z:-10.0, col:[0.22, 0.96, 0.56] },
+    { x: 24.0, z:  9.0, col:[0.72, 0.36, 1.00] }, // Violet Ruins (East Jungle)
+    { x: 24.0, z:-10.0, col:[1.00, 0.38, 0.14] },
   ];
 
   // =========================================================================
@@ -1888,7 +2087,7 @@
         if (isReconnect && gameState==='play') { toast(`RECONNECTED TO ${mp.roomCode}`); }
         else { startGame(); toast(`ROOM ${mp.roomCode} READY (${1+mp.peers.size}/${mp.maxPlayers}) — SHARE LINK`); }
         syncObjsFromServer(msg.objs);
-        if (msg.bomb) Object.assign(bombState, { planted:!!msg.bomb.planted, targetTeam:msg.bomb.targetTeam||null, x:msg.bomb.x||0, z:msg.bomb.z||0, timer:msg.bomb.timer||35, byName:msg.bomb.byName||'', plantProg:0, defuseProg:0 });
+        if (msg.bomb) Object.assign(bombState, { planted:!!msg.bomb.planted, targetKey:msg.bomb.targetKey||null, targetTeam:msg.bomb.targetTeam||null, x:msg.bomb.x||0, z:msg.bomb.z||0, timer:msg.bomb.timer||14, byName:msg.bomb.byName||'', plantProg:0, defuseProg:0 });
         updateRoomPill();
         break;
       case 'peer_join':
@@ -1911,11 +2110,12 @@
         break;
       case 'bomb_update':
         if (msg.action === 'plant' && msg.bomb) {
-          Object.assign(bombState, { planted:true, targetTeam:msg.bomb.targetTeam, x:msg.bomb.x, z:msg.bomb.z, timer:35, byName:msg.byName||'', plantProg:0, defuseProg:0, beepAcc:0 });
+          Object.assign(bombState, { planted:true, targetKey:msg.bomb.targetKey, targetTeam:msg.bomb.targetTeam, x:msg.bomb.x, z:msg.bomb.z, timer:14, byName:msg.byName||'', plantProg:0, defuseProg:0, beepAcc:0 });
           SFX.playUltActivate();
-          toast(`${msg.byName||'PLAYER'} PLANTED! CORE EXPOSED!`);
+          const tName = (mobaObjs[msg.bomb.targetKey] && mobaObjs[msg.bomb.targetKey].name) || 'OUTER NEXUS';
+          toast(`${msg.byName||'PLAYER'} PLANTED ON ${tName}!`);
         } else if (msg.action === 'defuse') {
-          Object.assign(bombState, { planted:false, targetTeam:null, timer:35, plantProg:0, defuseProg:0, beepAcc:0 });
+          Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0, beepAcc:0 });
           SFX.playChargeReady();
           toast(`${msg.byName||'PLAYER'} DEFUSED THE BOMB!`);
         }
@@ -1927,19 +2127,19 @@
           if (msg.destroyed) {
             spawnParticles(o.x, 2.2, o.z, o.team==='ally'?[0,0.96,0.83]:[1,0.45,0.18], 32, 9.5, 0.18, 0.85);
             SFX.playUltActivate();
-            addKillFeed(msg.byName || 'PLAYER', o.name, msg.weapon || 'ATTACK', false, o.team === mp.myTeam);
+            addKillFeed(msg.byName || 'PLAYER', o.name, msg.weapon || 'BOMB', false, o.team === mp.myTeam);
             if (msg.byId === mp.myId) gainXP(200, 180, `${o.name} DOWN!`);
-            if (msg.key === 'tower') toast('NORTH INNER TOWERS UNLOCKED!');
-            else if (msg.key === 'allyTower') toast('SOUTH INNER TOWERS UNLOCKED!');
+            if (msg.key === 'tower') toast('NORTH WEST & EAST NEXUSES UNLOCKED!');
+            else if (msg.key === 'allyTower') toast('SOUTH WEST & EAST NEXUSES UNLOCKED!');
             else if (msg.key !== 'enemyCore' && msg.key !== 'allyCore' && towersAliveCount(o.team) === 0) {
-              toast(o.team === 'enemy' ? 'NORTH VAULT OPEN — PLANT BOMB [F]!' : 'SOUTH VAULT OPEN — DEFEND!');
+              toast(o.team === 'enemy' ? 'ALL OUTER NEXUSES DOWN! SHOOT THE NORTH CORE!' : 'ALL ALLY NEXUSES DOWN! DEFEND THE CORE!');
             }
           }
         }
         break;
       }
       case 'match_win':
-        Object.assign(bombState, { planted:false, targetTeam:null, timer:35, plantProg:0, defuseProg:0 });
+        Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0 });
         toast(`${msg.byName || 'PLAYER'} — ${msg.reason || 'VICTORY!'}`);
         endMatch(msg.winnerTeam === mp.myTeam);
         break;
@@ -1948,7 +2148,7 @@
         else if(msg.kind==='flash'){ SFX.playFlash(); spawnParticles(msg.x,msg.y,msg.z,[1,0.88,0.25],16,6,0.12,0.35); applyFlashToPlayer(msg.x, msg.y, msg.z, 20); }
         break;
       case 'spike': if(msg.action==='plant'){ spikeState.planted=true; spikeState.site=msg.site; spikeState.x=msg.x; spikeState.z=msg.z; spikeState.timer=35; SFX.playUltActivate(); } break;
-      case 'score_reset': scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy; if(msg.objs) syncObjsFromServer(msg.objs); Object.assign(bombState,{planted:false,targetTeam:null,timer:35,plantProg:0,defuseProg:0}); break;
+      case 'score_reset': scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy; if(msg.objs) syncObjsFromServer(msg.objs); Object.assign(bombState,{planted:false,targetKey:null,targetTeam:null,timer:14,plantProg:0,defuseProg:0}); break;
     }
   }
 
@@ -2019,7 +2219,7 @@
   function resetEntities() {
     enemies.length=0; smokes.length=0; hazards.length=0; projectiles.length=0; tracers.length=0; particles.length=0; shells.length=0;
     spikeState={planted:false,site:null,x:0,y:0.1,z:0,timer:42,plantProg:0};
-    bombState={planted:false,targetTeam:null,x:0,z:0,timer:35,plantProg:0,defuseProg:0,beepAcc:0,byName:''};
+    bombState={planted:false,targetKey:null,targetTeam:null,x:0,z:0,timer:14,plantProg:0,defuseProg:0,beepAcc:0,byName:''};
     mobaObjs = makeMobaObjs();
     bossTimer = 14;
     if (gameMode==='range') { [-14,-7,0,7,14].forEach((rx,i)=>enemies.push(spawnEnemy(i,{x:rx,z:-16-(i%2)*4},'hero'))); player.x=0;player.y=0;player.z=12;player.yaw=0;player.pitch=0; }
@@ -2858,17 +3058,33 @@
     const isMoba = isMobaLike();
     _setDisp('moba-bar', isMoba ? 'flex' : 'none');
     _setDisp('moba-obj-bar', isMoba ? 'flex' : 'none');
+    _setDisp('obj-hint', isMoba ? 'block' : 'none');
     if (isMoba) {
       _setTxt('lvl-val', `LVL ${player.level}`);
       _setW('xp-fill', `${Math.round(Math.min(100, (player.xp / Math.max(1, player.xpNeed)) * 100))}%`);
       _setTxt('gold-val', `${player.gold} G`);
-      const targetTeam = myObjTeam() === 'ally' ? 'enemy' : 'ally';
+      const myT = myObjTeam();
+      const targetTeam = myT === 'ally' ? 'enemy' : 'ally';
       const tList = targetTeam === 'ally' ? SOUTH_TOWERS : NORTH_TOWERS;
       const tCore = targetTeam === 'ally' ? mobaObjs.allyCore : mobaObjs.enemyCore;
       const totHp = tList.reduce((s,k)=>s+(mobaObjs[k].alive?mobaObjs[k].hp:0),0);
       const totMax = tList.reduce((s,k)=>s+mobaObjs[k].maxHp,0);
       _setW('obj-tower-fill', `${Math.round(Math.max(0, (totHp / totMax) * 100))}%`);
       _setW('obj-core-fill', `${Math.round(Math.max(0, (tCore.hp / tCore.maxHp) * 100))}%`);
+      let hint = '';
+      if (bombState.planted) {
+        const bn = (bombState.targetKey && mobaObjs[bombState.targetKey]?.name) || 'OUTER NEXUS';
+        hint = bombState.targetTeam === myT
+          ? `DEFEND: DEFUSE BOMB AT ${bn} ([F]) · ${Math.ceil(bombState.timer)}s`
+          : `BOMB ARMED AT ${bn} (${Math.ceil(bombState.timer)}s) · GUARD IT!`;
+      } else {
+        const outerKey = targetTeam === 'enemy' ? 'tower' : 'allyTower';
+        const rem = towersAliveCount(targetTeam);
+        if (rem === 0) hint = `CORE EXPOSED: SHOOT ${tCore.name} TO WIN!`;
+        else if (mobaObjs[outerKey] && mobaObjs[outerKey].alive) hint = `HINT: PLANT BOMB AT ${mobaObjs[outerKey].name} ([F])`;
+        else hint = `HINT: PLANT BOMB AT WEST OR EAST NEXUS ([F]) · ${rem} LEFT`;
+      }
+      _setTxt('obj-hint', hint);
     }
     if (player.bossBuffT > 0) { _setDisp('buff-tag','block'); _setTxt('buff-tag',`BOSS BUFF +25% DMG (${Math.ceil(player.bossBuffT)}s)`); }
     else if (player.overlockT > 0) { _setDisp('buff-tag','block'); _setTxt('buff-tag',`OVERLOCK +60% DMG (${Math.ceil(player.overlockT)}s)`); }
@@ -2976,53 +3192,61 @@
       const targetCore = enemyTeam === 'enemy' ? mobaObjs.enemyCore : mobaObjs.allyCore;
       const myCore = myTeam === 'ally' ? mobaObjs.allyCore : mobaObjs.enemyCore;
 
-      // Plant bomb at opposing base once all 3 opposing towers are destroyed!
-      if (!bombState.planted && player.alive && towersAliveCount(enemyTeam) === 0 && targetCore.alive) {
-        const dPlant = Math.hypot(player.x - targetCore.x, player.z - targetCore.z);
-        if (dPlant < 7.2) {
+      // Plant bomb at any alive, unshielded opposing Outer Nexus!
+      if (!bombState.planted && player.alive) {
+        const oppKeys = enemyTeam === 'enemy' ? NORTH_TOWERS : SOUTH_TOWERS;
+        let nearKey = null, nearObj = null, nearD = 6.8;
+        for (const k of oppKeys) {
+          const o = mobaObjs[k];
+          if (!o || !o.alive || isObjImmune(k)) continue;
+          const d = Math.hypot(player.x - o.x, player.z - o.z);
+          if (d < nearD) { nearD = d; nearKey = k; nearObj = o; }
+        }
+        if (nearObj) {
           const holding = !!(keys['KeyF'] || mobilePlanting);
           if (holding) {
-            bombState.plantProg += dt / 2.2;
-            promptTxt = `PLANTING BOMB ${Math.min(100, Math.round(bombState.plantProg * 100))}%`;
+            bombState.plantProg += dt / 1.8;
+            promptTxt = `PLANTING ON ${nearObj.name} ${Math.min(100, Math.round(bombState.plantProg * 100))}%`;
             if (bombState.plantProg >= 1) {
               bombState.plantProg = 0;
               if (gameMode === 'mp') {
-                mpSend({ type:'bomb', action:'plant' });
+                mpSend({ type:'bomb', action:'plant', key: nearKey });
               } else {
-                Object.assign(bombState, { planted:true, targetTeam:enemyTeam, x:targetCore.x, z:targetCore.z, timer:35, byName:'YOU', defuseProg:0, beepAcc:0 });
+                Object.assign(bombState, { planted:true, targetKey:nearKey, targetTeam:enemyTeam, x:nearObj.x, z:nearObj.z, timer:14, byName:'YOU', defuseProg:0, beepAcc:0 });
                 SFX.playUltActivate();
-                toast('BOMB PLANTED! SHOOT THE CORE OR DEFEND!');
+                toast(`BOMB PLANTED ON ${nearObj.name}! DEFEND IT!`);
               }
             }
           } else {
             bombState.plantProg = Math.max(0, bombState.plantProg - dt * 1.5);
-            promptTxt = 'HOLD [F] / TAP — PLANT BOMB';
+            promptTxt = `HOLD [F] / TAP — PLANT BOMB (${nearObj.name})`;
           }
         } else bombState.plantProg = 0;
       }
 
-      // Bomb ticking countdown & Defender Defuse!
+      // Bomb ticking countdown & Defender Defuse on Outer Nexus!
       if (bombState.planted) {
         bombState.timer -= dt;
-        const rate = bombState.timer < 5 ? 0.22 : (bombState.timer < 12 ? 0.45 : 0.9);
+        const rate = bombState.timer < 4 ? 0.22 : (bombState.timer < 8 ? 0.42 : 0.8);
         bombState.beepAcc = (bombState.beepAcc || 0) + dt;
         if (bombState.beepAcc >= rate) { bombState.beepAcc = 0; SFX.playChargeReady(); }
+        const bName = (bombState.targetKey && mobaObjs[bombState.targetKey]?.name) || 'OUTER NEXUS';
         bannerEl.style.display = 'block';
-        bannerEl.textContent = `BOMB LIVE · ${Math.max(0, bombState.timer).toFixed(1)}s — ${bombState.targetTeam===myTeam?'DEFUSE [F]!':'SHOOT CORE!'}`;
+        bannerEl.textContent = `BOMB ON ${bName} · ${Math.max(0, bombState.timer).toFixed(1)}s — ${bombState.targetTeam===myTeam?'DEFUSE [F]!':'GUARD BOMB!'}`;
 
         if (player.alive && bombState.targetTeam === myTeam) {
           const dDef = Math.hypot(player.x - bombState.x, player.z - bombState.z);
-          if (dDef < 7.2) {
+          if (dDef < 6.8) {
             const holding = !!(keys['KeyF'] || mobilePlanting);
             if (holding) {
-              bombState.defuseProg += dt / 2.2;
+              bombState.defuseProg += dt / 1.8;
               promptTxt = `DEFUSING ${Math.min(100, Math.round(bombState.defuseProg * 100))}%`;
               if (bombState.defuseProg >= 1) {
                 bombState.defuseProg = 0;
                 if (gameMode === 'mp') {
                   mpSend({ type:'bomb', action:'defuse' });
                 } else {
-                  Object.assign(bombState, { planted:false, targetTeam:null, timer:35, defuseProg:0, beepAcc:0 });
+                  Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, defuseProg:0, beepAcc:0 });
                   SFX.playChargeReady(); toast('BOMB DEFUSED!');
                 }
               }
@@ -3038,9 +3262,18 @@
           if (gameMode === 'mp') {
             if (bombState.targetTeam !== myTeam) mpSend({ type:'bomb', action:'explode' });
           } else {
-            Object.assign(bombState, { planted:false, targetTeam:null, timer:35 });
-            spawnParticles(targetCore.x, 2.5, targetCore.z, [1,0.45,0.12], 36, 12, 0.22, 0.9);
-            SFX.playUltActivate(); endMatch(true);
+            const detKey = bombState.targetKey;
+            const detObj = detKey && mobaObjs[detKey];
+            Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14 });
+            if (detObj && detObj.alive) {
+              detObj.alive = false; detObj.hp = 0;
+              spawnParticles(detObj.x, 2.5, detObj.z, [1,0.45,0.12], 36, 12, 0.22, 0.9);
+              SFX.playUltActivate();
+              gainXP(220, 200, `${detObj.name} DESTROYED!`);
+              addKillFeed('YOU', detObj.name, 'BOMB', false, false);
+              if (detKey === 'tower') toast('NORTH WEST & EAST NEXUSES UNLOCKED!');
+              else if (towersAliveCount('enemy') === 0) toast('ALL OUTER NEXUSES DOWN! SHOOT THE NORTH CORE!');
+            }
           }
         }
       } else {
@@ -3238,22 +3471,34 @@
     const rimCol = isAlly || isShowcase ? ag.accent : [1.0, 0.24, 0.30];
     const teamTint = isShowcase ? [0.95,0.95,0.95] : (isAlly ? [0.35,0.92,0.86] : [1.0,0.42,0.46]);
 
-    // Render downloaded 3D GLB model when ready (with procedural walk bob, crouch & hitflash)
+    // Render downloaded 3D GLB model when ready (with real skeletal Idle/Run/Shoot/Death animations!)
     const glbKey = e.kind === 'boss' ? 'boss_spider'
       : e.kind === 'brute' ? 'brute_mech'
       : e.kind === 'creep' ? 'creep_bot'
       : (gameMode === 'range' && !isShowcase) ? 'prop_target'
       : (e.agent === 'tox' ? 'agent_cesium' : ((e.agent === 'ember' || e.agent === 'volt') ? 'agent_robot' : 'agent_cyber'));
-    if (GLB_MODELS[glbKey]) {
-      const gm = new Float32Array(base);
-      const bob = isMoving ? Math.abs(Math.sin(e.walkT)) * 0.07 : breathe * 0.6;
-      const sway = isMoving ? Math.sin(e.walkT) * 0.05 : 0;
-      M4.translate(gm, 0, bob, 0);
-      if (e.crouch) M4.scale(gm, 1.05, 0.76, 1.05);
-      if (sway) M4.rotateZ(gm, sway);
-      if (shotKick) M4.rotateX(gm, -shotKick * 0.6);
+    const mdl = GLB_MODELS[glbKey];
+    if (mdl) {
+      const gm = M4.create();
+      M4.translate(gm, e.x, e.y, e.z);
+      M4.rotateY(gm, e.yaw);
+      if (sc !== 1.0) M4.scale(gm, sc, sc, sc);
+      const hasDeathClip = !!(mdl.clips && mdl.clips.death);
+      let animName = 'idle';
+      let animClock = glbKey === 'agent_cesium' ? 0 : (animTime + idSeed * 0.45);
+      if (!e.alive && !isShowcase) {
+        if (hasDeathClip) { animName = 'death'; animClock = (e.deathT || 0) * (mdl.clips.death.dur || 1); }
+        else { M4.translate(gm, 0, 0.16 * Math.min(1, e.deathT||0), 0); M4.rotateX(gm, -Math.PI * 0.48 * Math.min(1, e.deathT||0)); }
+      } else if ((e.shotAnim || 0) > 0.25 && mdl.clips && mdl.clips.shoot) {
+        animName = 'shoot';
+        animClock = (1 - e.shotAnim) * (mdl.clips.shoot.dur || 0.4);
+      } else if (isMoving) {
+        animName = 'run';
+        animClock = (e.walkT || animTime * 4) * 0.32;
+      }
+      if (e.crouch) M4.scale(gm, 1.04, 0.78, 1.04);
       const tint = flash ? [1, 1, 1] : (isShowcase ? ag.accent : (isAlly ? [0.25, 0.92, 0.85] : [1.0, 0.38, 0.42]));
-      drawGLB(glbKey, gm, tint, flash ? 0.75 : (isShowcase ? 0.08 : 0.04), 0.55, rimCol, 0.28);
+      drawGLB(glbKey, gm, tint, flash ? 0.75 : (isShowcase ? 0.08 : 0.04), 0.55, rimCol, 0.28, animName, animClock);
       return;
     }
 
@@ -3702,7 +3947,7 @@
     }
     // MID — SUNSTONE CITADEL: Towering Golden Sun Halo Monument (x:0, z:0)
     {
-      for (const side of [-9.5, 9.5]) {
+      for (const side of [-14.5, 14.5]) {
         const sp=M4.create(); M4.translate(sp,side,4.4,0); M4.scale(sp,1.25,8.8,1.25);
         drawMesh(CYL_TUBE, sp, [0.84,0.74,0.52], TEX.sandWall, 0.12, 0.35, [1,0.82,0.25], 0.5);
       }
@@ -3840,20 +4085,21 @@
         const tw = mobaObjs[tk];
         if (!tw.alive) continue;
         const locked = isObjImmune(tk);
-        const col = locked ? '#60A5FA' : (tw.team === 'ally' ? '#00F5D4' : '#FF4655');
-        list.push({ e:{ name:locked?`${tw.name} (SHIELD)`:tw.name, x:tw.x, y:3.2, z:tw.z, hp:tw.hp, maxHp:tw.maxHp }, isAlly:tw.team===myObjTeam(), col, showBar:true });
+        const hasBomb = bombState.planted && bombState.targetKey === tk;
+        const isDef = tw.team === myObjTeam();
+        const col = hasBomb ? '#FF4655' : (locked ? '#60A5FA' : (isDef ? '#00F5D4' : '#FFB703'));
+        const lbl = hasBomb ? `BOMB ${Math.max(0,Math.ceil(bombState.timer))}s`
+          : (locked ? `${tw.name} (SHIELD)` : (isDef ? tw.name : `${tw.name} · PLANT [F]`));
+        list.push({ e:{ name:lbl, x:tw.x, y:3.4, z:tw.z }, isAlly:isDef, col, showBar:false });
       }
       for (const ck of CORE_KEYS) {
         const cr = mobaObjs[ck];
         if (!cr.alive) continue;
-        const exposed = isCoreExposed(ck);
-        if (exposed) {
-          const isDef = cr.team === myObjTeam();
-          const col = isDef ? '#00F5D4' : '#FFB703';
-          list.push({ e:{ name:`CORE ${Math.max(0,Math.ceil(bombState.timer))}s`, x:cr.x, y:2.95, z:cr.z, hp:cr.hp, maxHp:cr.maxHp }, isAlly:isDef, col, showBar:true });
-        } else if (cr.team !== myObjTeam() && towersAliveCount(cr.team) === 0 && !bombState.planted) {
-          list.push({ e:{ name:'PLANT [F]', x:cr.x, y:1.15, z:cr.z }, isAlly:false, col:'#FFB703', showBar:false });
-        }
+        const locked = isObjImmune(ck);
+        const isDef = cr.team === myObjTeam();
+        const col = locked ? '#60A5FA' : (isDef ? '#00F5D4' : '#FFB703');
+        const lbl = locked ? `${cr.name} (SHIELD)` : (isDef ? `${cr.name} (DEFEND)` : `SHOOT ${cr.name}!`);
+        list.push({ e:{ name:lbl, x:cr.x, y:2.95, z:cr.z, hp:cr.hp, maxHp:cr.maxHp }, isAlly:isDef, col, showBar:true });
       }
     }
     if (gameMode==='mp') for (const pr of mp.peers.values()) if (pr.alive) {
@@ -3916,20 +4162,17 @@
       ctx.fillStyle='#FB923C'; ctx.fillText('E', mx(27.5)-4, my(0)-8);
       for (const tk of TOWER_KEYS) {
         const tw = mobaObjs[tk];
-        if (tw.alive) { ctx.fillStyle=isObjImmune(tk)?'#60A5FA':(tw.team==='ally'?'#00F5D4':'#FF4655'); ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9); }
+        if (!tw.alive) continue;
+        const hasBomb = bombState.planted && bombState.targetKey === tk;
+        ctx.fillStyle = hasBomb ? (Math.sin(animTime*14)>0?'#FF4655':'#FFD65A') : (isObjImmune(tk)?'#60A5FA':(tw.team==='ally'?'#00F5D4':'#FFB703'));
+        ctx.fillRect(mx(tw.x)-4.5,my(tw.z)-4.5,9,9);
       }
-      // Show subtle vault pad markers; pulsing beacon only when bomb planted / core exposed
       for (const ck of CORE_KEYS) {
         const cr = mobaObjs[ck];
         if (!cr.alive) continue;
-        const exposed = isCoreExposed(ck);
-        ctx.strokeStyle = cr.team==='ally' ? 'rgba(0,245,212,0.7)' : 'rgba(255,183,3,0.75)';
-        ctx.lineWidth = exposed ? 2.2 : 1.3;
-        ctx.beginPath(); ctx.arc(mx(cr.x), my(cr.z), exposed ? (7 + Math.sin(animTime*10)*2) : 5.5, 0, Math.PI*2); ctx.stroke();
-        if (exposed) {
-          ctx.fillStyle = Math.sin(animTime*14) > 0 ? '#FF4655' : '#FFD65A';
-          ctx.beginPath(); ctx.arc(mx(cr.x), my(cr.z), 4.5, 0, Math.PI*2); ctx.fill();
-        }
+        const unlocked = !isObjImmune(ck);
+        ctx.fillStyle = unlocked ? (cr.team==='ally'?'#00F5D4':'#FFB703') : '#60A5FA';
+        ctx.beginPath(); ctx.arc(mx(cr.x), my(cr.z), unlocked ? (6.5 + Math.sin(animTime*8)*1.5) : 5.5, 0, Math.PI*2); ctx.fill();
       }
       // Live Zone Name Callout under Minimap!
       const lbl = _el('minimap-label');
@@ -4044,6 +4287,7 @@
         const tw = mobaObjs[tk];
         if (!tw.alive) continue;
         const locked = isObjImmune(tk);
+        const hasBomb = bombState.planted && bombState.targetKey === tk;
         const tCol = tw.team === 'ally' ? [0.0, 0.96, 0.83] : [1.0, 0.24, 0.28];
         const rimC = locked ? [0.4, 0.7, 1.0] : tCol;
         if (GLB_MODELS.totem_tower) {
@@ -4056,8 +4300,24 @@
           const capM=M4.create(); M4.translate(capM,tw.x,3.85,tw.z); M4.scale(capM,1.75,0.95,1.75);
           drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.10,0.18,0.22]:[0.16,0.12,0.18]), null, 0.25, 0.7, rimC, 0.6);
         }
+        // Bomb plant zone ring around Outer Nexus
+        const ringPulse = hasBomb ? (0.5 + 0.5*Math.sin(animTime*12)) : (!locked ? (0.35 + 0.35*Math.sin(animTime*4)) : 0.12);
+        const rM = M4.create(); M4.translate(rM, tw.x, 0.08, tw.z); M4.scale(rM, 4.8, 0.05, 4.8);
+        drawMesh(CYL_TUBE, rM, hasBomb?[1.0,0.22,0.22]:(locked?[0.35,0.55,0.95]:[1.0,0.72,0.12]), null, 0.25 + ringPulse*0.6, 0, [1,1,1], 0.3);
         const orbM=M4.create(); M4.translate(orbM,tw.x,4.85+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.52,0.52,0.52);
         drawMesh(SPHERE, orbM, locked?[0.45,0.72,1.0]:tCol, null, 1.0, 0.6, [1,1,0.6], 0.9);
+        if (hasBomb) {
+          const beep = Math.sin(animTime * (bombState.timer < 4 ? 22 : (bombState.timer < 8 ? 12 : 6))) > 0;
+          if (GLB_MODELS.bomb_barrel) {
+            const bM = M4.create(); M4.translate(bM, tw.x + 1.35, 0.05, tw.z);
+            drawGLB('bomb_barrel', bM, beep?[1,0.25,0.2]:null, beep?0.4:0.1, 0.45, [1,0.35,0.15], 0.5);
+          } else {
+            const bM = M4.create(); M4.translate(bM, tw.x + 1.35, 0.35, tw.z); M4.scale(bM, 0.52, 0.52, 0.52);
+            drawMesh(UNIT_BOX, bM, [0.14,0.14,0.18], null, 0.2, 0.4, [1,0.3,0.15], 0.6);
+          }
+          const lM = M4.create(); M4.translate(lM, tw.x + 1.35, 1.05, tw.z); M4.scale(lM, 0.22, 0.22, 0.22);
+          drawMesh(SPHERE, lM, beep?[1,0.18,0.18]:[1,0.82,0.18], null, beep?1.0:0.45, 0, [1,1,1], 0.8);
+        }
         if (locked) {
           const shM=M4.create(); M4.translate(shM,tw.x,2.6,tw.z); M4.scale(shM,2.1,2.8,2.1);
           drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.24], null, 0.85, 0.3, [0.6,0.85,1], 0.4);
@@ -4067,36 +4327,17 @@
         const cr = mobaObjs[ck];
         if (!cr.alive) continue;
         const isAllyC = cr.team === 'ally';
-        const exposed = isCoreExposed(ck);
-        const readyToPlant = !exposed && towersAliveCount(cr.team) === 0;
+        const locked = isObjImmune(ck);
         const accent = isAllyC ? [0.0, 0.96, 0.83] : [1.0, 0.72, 0.08];
-        // Low armored vault pedestal (Nexus is hidden until a bomb is planted!)
-        const padM = M4.create(); M4.translate(padM, cr.x, 0.22, cr.z); M4.scale(padM, 3.2, 0.44, 3.2);
+        const padM = M4.create(); M4.translate(padM, cr.x, 0.35, cr.z); M4.scale(padM, 2.8, 0.7, 2.8);
         drawMesh(CYL_TUBE, padM, isAllyC?[0.10,0.18,0.24]:[0.18,0.14,0.20], TEX.slateWall, 0.12, 0.35, accent, 0.35);
-        // Subtle glowing plant-zone ring (pulses brighter once all 3 towers on this side fall)
-        const pulse = exposed ? (0.5 + 0.5*Math.sin(animTime*12)) : (readyToPlant ? (0.4 + 0.4*Math.sin(animTime*4.5)) : 0.18);
-        const ringM = M4.create(); M4.translate(ringM, cr.x, 0.46, cr.z); M4.scale(ringM, 4.4, 0.06, 4.4);
-        drawMesh(CYL_TUBE, ringM, exposed?[1.0,0.25,0.25]:accent, null, 0.35 + pulse*0.65, 0, [1,1,1], 0.4);
-        // Sealed hatch cap when hidden; bomb + exposed central Core crystal when planted!
-        if (!exposed) {
-          const hatchM = M4.create(); M4.translate(hatchM, cr.x, 0.52, cr.z); M4.scale(hatchM, 1.55, 0.22, 1.55);
-          drawMesh(CYL_TUBE, hatchM, [0.22,0.24,0.30], TEX.slateWall, readyToPlant?0.35:0.08, 0.4, readyToPlant?accent:[0.45,0.55,0.65], 0.5);
-        } else {
-          // Ticking bomb sitting on the pedestal
-          const beep = Math.sin(animTime * (bombState.timer < 6 ? 22 : (bombState.timer < 12 ? 12 : 6))) > 0;
-          if (GLB_MODELS.bomb_barrel) {
-            const bM = M4.create(); M4.translate(bM, cr.x + 1.05, 0.44, cr.z);
-            drawGLB('bomb_barrel', bM, beep?[1,0.25,0.2]:null, beep?0.35:0.08, 0.4, [1,0.35,0.15], 0.5);
-          } else {
-            const bM = M4.create(); M4.translate(bM, cr.x + 1.05, 0.72, cr.z); M4.scale(bM, 0.52, 0.52, 0.52);
-            drawMesh(UNIT_BOX, bM, [0.14,0.14,0.18], null, 0.2, 0.4, [1,0.3,0.15], 0.6);
-          }
-          const lM = M4.create(); M4.translate(lM, cr.x + 1.05, 1.42, cr.z); M4.scale(lM, 0.22, 0.22, 0.22);
-          drawMesh(SPHERE, lM, beep?[1,0.18,0.18]:[1,0.82,0.18], null, beep?1.0:0.45, 0, [1,1,1], 0.8);
-          // Exposed central CORE crystal (compact hitbox matching fireWeapon!)
-          const cry = M4.create(); M4.translate(cry, cr.x, 2.45 + Math.sin(animTime*3.8)*0.12, cr.z);
-          M4.rotateY(cry, animTime * 1.8); M4.scale(cry, 0.92, 1.48, 0.92);
-          drawMesh(UNIT_BOX, cry, cr.hitFlash>0?[1,1,1]:(isAllyC?[0,0.96,0.83]:[1,0.32,0.20]), null, 0.95, 0.85, [1,0.92,0.45], 0.95);
+        // Glowing Central CORE crystal (shootable once all 3 Outer Nexuses fall!)
+        const cry = M4.create(); M4.translate(cry, cr.x, 2.45 + Math.sin(animTime*3.6)*0.14, cr.z);
+        M4.rotateY(cry, animTime * 1.6); M4.scale(cry, 1.05, 1.75, 1.05);
+        drawMesh(UNIT_BOX, cry, cr.hitFlash>0?[1,1,1]:(locked?[0.45,0.62,0.98]:(isAllyC?[0,0.96,0.83]:[1,0.30,0.22])), null, 0.95, 0.85, [1,0.92,0.45], 0.95);
+        if (locked) {
+          const shM = M4.create(); M4.translate(shM, cr.x, 2.35, cr.z); M4.scale(shM, 2.2, 2.5, 2.2);
+          drawMesh(SPHERE, shM, [0.45,0.65,1.0,0.22], null, 0.82, 0.3, [0.6,0.85,1], 0.4);
         }
       }
     }
