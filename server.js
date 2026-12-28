@@ -111,6 +111,7 @@ function getRoom(code, initialMode = 'moba') {
     rooms.set(c, {
       code: c,
       mode: initialMode === 'skirmish' ? 'skirmish' : 'moba',
+      started: false,
       clients: new Map(),
       score: { ally: 0, enemy: 0 },
       objs: makeRoomObjs(),
@@ -214,6 +215,7 @@ wss.on('connection', (ws) => {
           id: client.id,
           code: room.code,
           mode: room.mode || 'moba',
+          started: !!room.started,
           team: client.team,
           maxPlayers: MAX_ROOM_PLAYERS,
           count: room.clients.size,
@@ -238,6 +240,25 @@ wss.on('connection', (ws) => {
         break;
       }
 
+      case 'start_match': {
+        if (!client.room) return;
+        const room = client.room;
+        room.started = true;
+        room.score = { ally: 0, enemy: 0 };
+        room.objs = makeRoomObjs();
+        room.bomb = { planted: false, targetKey: null, targetTeam: null, x: 0, z: 0, timer: 14, byName: '' };
+        for (const c of room.clients.values()) { c.kills = 0; c.deaths = 0; }
+        broadcast(room, {
+          type: 'match_start',
+          mode: room.mode || 'moba',
+          score: room.score,
+          objs: room.objs,
+          bomb: room.bomb,
+          byName: client.name,
+        });
+        break;
+      }
+
       case 'switch_mode': {
         if (!client.room) return;
         const room = client.room;
@@ -251,6 +272,7 @@ wss.on('connection', (ws) => {
         broadcast(room, {
           type: 'room_mode',
           mode: room.mode,
+          started: !!room.started,
           score: room.score,
           objs: room.objs,
           bomb: room.bomb,
@@ -261,7 +283,9 @@ wss.on('connection', (ws) => {
 
       case 'switch_team': {
         if (!client.room) return;
-        client.team = client.team === 'ally' ? 'enemy' : 'ally';
+        client.team = (msg.team === 'ally' || msg.team === 'enemy')
+          ? msg.team
+          : (client.team === 'ally' ? 'enemy' : 'ally');
         broadcast(client.room, { type: 'peer_meta', id: client.id, team: client.team, agent: client.agent, name: client.name });
         break;
       }

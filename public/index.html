@@ -571,6 +571,46 @@
   </div>
 </div>
 
+<div id="mp-lobby-screen" style="display:none;position:fixed;inset:0;z-index:26;background:rgba(10,16,24,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+  <div class="menu-panel" style="max-width:560px;width:100%;padding:18px 20px;background:rgba(15,25,35,0.94);border:1px solid rgba(0,245,212,0.35);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <div>
+        <div class="mp-label" style="margin-bottom:2px;">MULTIPLAYER WAITING LOBBY</div>
+        <div style="font-size:20px;font-weight:900;letter-spacing:0.12em;color:#fff;">ROOM <span id="lobby-code" style="color:var(--val-teal);">----</span> <span id="lobby-count" style="font-size:12px;color:var(--val-muted);font-weight:700;">(1/10)</span></div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-teal" id="btn-lobby-copy">COPY LINK</button>
+        <button class="mode-btn" id="btn-lobby-leave">LEAVE</button>
+      </div>
+    </div>
+    <div class="row-flex" style="margin-bottom:12px;align-items:center;">
+      <span style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:var(--val-muted);">MODE:</span>
+      <button class="mode-btn selected" id="lobby-mode-moba">MOBA ARENA</button>
+      <button class="mode-btn" id="lobby-mode-skirmish">SKIRMISH</button>
+      <button class="mode-btn" id="btn-lobby-switch-team" style="margin-left:auto;">SWITCH TEAM</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div style="background:rgba(0,245,212,0.06);border:1px solid rgba(0,245,212,0.3);padding:10px;border-radius:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:11px;font-weight:900;letter-spacing:0.12em;color:var(--val-teal);">ALLIES (SOUTH)</span>
+          <button class="hud-mini-btn" id="btn-join-ally" style="font-size:9px;padding:3px 8px;">JOIN</button>
+        </div>
+        <div id="lobby-list-ally" style="display:flex;flex-direction:column;gap:5px;min-height:84px;font-size:12px;"></div>
+      </div>
+      <div style="background:rgba(255,70,85,0.06);border:1px solid rgba(255,70,85,0.3);padding:10px;border-radius:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:11px;font-weight:900;letter-spacing:0.12em;color:var(--val-red);">ENEMIES (NORTH)</span>
+          <button class="hud-mini-btn" id="btn-join-enemy" style="font-size:9px;padding:3px 8px;">JOIN</button>
+        </div>
+        <div id="lobby-list-enemy" style="display:flex;flex-direction:column;gap:5px;min-height:84px;font-size:12px;"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-primary" id="btn-lobby-start" style="flex:1;">START MATCH</button>
+    </div>
+  </div>
+</div>
+
 <div id="end-screen">
   <div class="logo-mark" style="margin-bottom:6px;"><span class="logo-diamond"></span> MATCH COMPLETE</div>
   <h2 id="end-title">VICTORY</h2>
@@ -2088,28 +2128,51 @@
         scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy;
         try { const u=new URL(location.href); u.searchParams.set('room',mp.roomCode); history.replaceState(null,'',u.toString()); } catch(_){}
         gameMode='mp';
-        if (isReconnect && gameState==='play') { toast(`RECONNECTED TO ${mp.roomCode}`); }
-        else { startGame(); toast(`ROOM ${mp.roomCode} (${mp.roomMode.toUpperCase()}) READY (${1+mp.peers.size}/${mp.maxPlayers})`); }
+        if (isReconnect && gameState==='play') {
+          toast(`RECONNECTED TO ${mp.roomCode}`);
+        } else if (msg.started) {
+          showMpLobby(false);
+          startGame();
+          toast(`JOINED LIVE MATCH ${mp.roomCode} (${mp.roomMode.toUpperCase()})`);
+        } else {
+          showMpLobby(true);
+          renderMpLobby();
+          toast(`LOBBY ${mp.roomCode} READY — PICK YOUR TEAM!`);
+        }
         syncObjsFromServer(msg.objs);
-        if (msg.bomb) Object.assign(bombState, { planted:!!msg.bomb.planted, targetKey:msg.bomb.targetKey||null, targetTeam:msg.bomb.targetTeam||null, x:msg.bomb.x||0, z:msg.bomb.z||0, timer:msg.bomb.timer||14, byName:msg.bomb.byName||'', plantProg:0, defuseProg:0 });
+        if (msg.bomb) Object.assign(bombState, { planted:!!msg.bomb.planted, targetKey:msg.bomb.targetKey||null, targetTeam:msg.bomb.targetTeam||null, x:msg.bomb.x||0, z:msg.bomb.z||0, timer:msg.bomb.timer||14, byName:msg.bomb.byName||'', plantProg:0, defuseProg:0, beepAcc:0 });
         updateRoomPill();
+        break;
+      case 'match_start':
+        mp.roomMode = msg.mode === 'skirmish' ? 'skirmish' : 'moba';
+        scoreAlly = msg.score?.ally || 0; scoreEnemy = msg.score?.enemy || 0;
+        showMpLobby(false);
+        startGame();
+        if (msg.objs) syncObjsFromServer(msg.objs);
+        Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0, beepAcc:0 });
+        toast(`${msg.byName || 'HOST'} STARTED ${mp.roomMode.toUpperCase()} MATCH!`);
         break;
       case 'room_mode':
         mp.roomMode = msg.mode === 'skirmish' ? 'skirmish' : 'moba';
         scoreAlly = msg.score?.ally || 0; scoreEnemy = msg.score?.enemy || 0;
         if (gameMode === 'mp') {
-          startGame();
+          if (gameState === 'play') startGame();
+          else { syncMpModeUI(); renderMpLobby(); }
           if (msg.objs) syncObjsFromServer(msg.objs);
-          Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0 });
+          Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0, beepAcc:0 });
           toast(`${msg.byName || 'HOST'} SWITCHED ROOM TO ${mp.roomMode.toUpperCase()}!`);
         }
         break;
       case 'peer_join':
         mp.peers.set(msg.player.id, makePeer(msg.player));
-        toast(`${msg.player.name} JOINED`); updateRoomPill(); break;
-      case 'peer_meta': { const pr=mp.peers.get(msg.id); if(pr){ pr.team=msg.team; pr.agent=msg.agent; pr.name=msg.name; } updateRoomPill(); break; }
+        toast(`${msg.player.name} JOINED`); updateRoomPill(); renderMpLobby(); break;
+      case 'peer_meta': {
+        if (msg.id === mp.myId) { mp.myTeam = msg.team; }
+        else { const pr=mp.peers.get(msg.id); if(pr){ pr.team=msg.team; pr.agent=msg.agent; pr.name=msg.name; } }
+        updateRoomPill(); renderMpLobby(); break;
+      }
       case 'peer_state': { const pr=mp.peers.get(msg.id); if(pr){ const wasAlive=pr.alive; pr.tx=msg.state.x; pr.ty=msg.state.y; pr.tz=msg.state.z; pr.tyaw=msg.state.yaw; pr.hp=msg.state.hp; pr.shield=msg.state.shield; pr.weapon=msg.state.weapon; pr.skin=msg.state.skin||'default'; pr.crouch=msg.state.crouch; pr.alive=msg.state.alive; pr.speed=msg.state.speed||0; if(wasAlive&&!pr.alive) pr.deathT=0.01; if(pr.alive) pr.deathT=0; } break; }
-      case 'leave': { const pr=mp.peers.get(msg.id); if(pr){ toast(`${pr.name} LEFT`); mp.peers.delete(msg.id); } updateRoomPill(); break; }
+      case 'leave': { const pr=mp.peers.get(msg.id); if(pr){ toast(`${pr.name} LEFT`); mp.peers.delete(msg.id); } updateRoomPill(); renderMpLobby(); break; }
       case 'shot': tracers.push({ x0:msg.x0,y0:msg.y0,z0:msg.z0,x1:msg.x1,y1:msg.y1,z1:msg.z1,life:0.09,color:msg.color||[1,0.35,0.35] }); SFX.playShot('enemy'); break;
       case 'damaged':
         if(!player.alive) break;
@@ -2893,11 +2956,81 @@
   document.getElementById('btn-pause').addEventListener('click',()=>{
     gameState='menu'; buyOpen=false; if(document.pointerLockElement) document.exitPointerLock();
     exitGameFullscreen();
+    Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0, beepAcc:0 });
     mp.manualClose=true; stopMpTimers();
     if(mp.ws){ mpSend({type:'leave'}); try{mp.ws.close();}catch(_){} mp.ws=null; }
     mp.connected=false; mp.roomCode=null; mp.peers.clear();
+    document.getElementById('mp-lobby-screen').style.display='none';
     document.getElementById('hud').style.display='none'; document.getElementById('buy-menu').style.display='none';
     document.getElementById('touch-controls').style.display='none'; document.getElementById('start-screen').style.display='flex';
+  });
+
+  function showMpLobby(show) {
+    const el = document.getElementById('mp-lobby-screen');
+    if (el) el.style.display = show ? 'flex' : 'none';
+    if (show) {
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'none';
+    }
+  }
+  function renderMpLobby() {
+    const el = document.getElementById('mp-lobby-screen');
+    if (!el || el.style.display === 'none') return;
+    document.getElementById('lobby-code').textContent = mp.roomCode || '----';
+    document.getElementById('lobby-count').textContent = `(${1 + mp.peers.size}/${mp.maxPlayers || 10})`;
+    document.getElementById('lobby-mode-moba').classList.toggle('selected', mp.roomMode !== 'skirmish');
+    document.getElementById('lobby-mode-skirmish').classList.toggle('selected', mp.roomMode === 'skirmish');
+    const allyBox = document.getElementById('lobby-list-ally');
+    const enemyBox = document.getElementById('lobby-list-enemy');
+    const myName = (document.getElementById('player-name').value || '').trim() || 'AGENT';
+    const all = [{ id:mp.myId, name:myName, agent:selectedAgent, team:mp.myTeam, me:true }];
+    for (const pr of mp.peers.values()) all.push({ id:pr.id, name:pr.name, agent:pr.agent, team:pr.team, me:false });
+    const renderCol = (box, team) => {
+      const list = all.filter(p => p.team === team);
+      box.innerHTML = list.length ? list.map(p =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(255,255,255,0.05);border-radius:3px;">
+          <span style="font-weight:800;color:${p.me?'#FFD65A':'#F8FAFC'};">${p.name}${p.me?' (YOU)':''}</span>
+          <span style="font-size:10px;color:#94A3B8;text-transform:uppercase;">${(AGENTS[p.agent]?.name || p.agent || 'AGENT')}</span>
+        </div>`
+      ).join('') : `<div style="font-size:11px;color:#64748B;font-style:italic;padding:6px;">Waiting for players...</div>`;
+    };
+    renderCol(allyBox, 'ally');
+    renderCol(enemyBox, 'enemy');
+  }
+  document.getElementById('btn-lobby-copy').addEventListener('click',()=>{
+    if(!mp.roomCode) return;
+    const u=`${location.origin}/?room=${mp.roomCode}`;
+    navigator.clipboard&&navigator.clipboard.writeText(u).catch(()=>{});
+    toast(`COPIED INVITE: ${u}`);
+  });
+  document.getElementById('btn-lobby-leave').addEventListener('click',()=>{
+    mp.manualClose=true; stopMpTimers();
+    if(mp.ws){ mpSend({type:'leave'}); try{mp.ws.close();}catch(_){} mp.ws=null; }
+    mp.connected=false; mp.roomCode=null; mp.peers.clear();
+    showMpLobby(false);
+    document.getElementById('mp-status').textContent = '';
+    document.getElementById('start-screen').style.display='flex';
+  });
+  document.getElementById('btn-lobby-switch-team').addEventListener('click',()=>{
+    if (!mp.connected) return;
+    mp.myTeam = mp.myTeam === 'ally' ? 'enemy' : 'ally';
+    mpSend({ type:'switch_team', team: mp.myTeam });
+    renderMpLobby();
+  });
+  document.getElementById('btn-join-ally').addEventListener('click',()=>{
+    if (!mp.connected || mp.myTeam === 'ally') return;
+    mp.myTeam = 'ally'; mpSend({ type:'switch_team', team:'ally' }); renderMpLobby();
+  });
+  document.getElementById('btn-join-enemy').addEventListener('click',()=>{
+    if (!mp.connected || mp.myTeam === 'enemy') return;
+    mp.myTeam = 'enemy'; mpSend({ type:'switch_team', team:'enemy' }); renderMpLobby();
+  });
+  document.getElementById('lobby-mode-moba').addEventListener('click',()=>{ if(mp.connected) mpSend({ type:'switch_mode', mode:'moba' }); });
+  document.getElementById('lobby-mode-skirmish').addEventListener('click',()=>{ if(mp.connected) mpSend({ type:'switch_mode', mode:'skirmish' }); });
+  document.getElementById('btn-lobby-start').addEventListener('click',()=>{
+    if (!mp.connected) return;
+    SFX.ensure();
+    mpSend({ type:'start_match' });
   });
 
   function syncAgentKitUI() {
@@ -2952,7 +3085,7 @@
     SFX.ensure(); enterGameFullscreen(); gameState='play'; if(gameMode!=='mp'){scoreAlly=0;scoreEnemy=0;}
     totalKills=0;totalHS=0;totalDeaths=0;streakCount=0;
     matchTimer=gameMode==='range'||isMobaLike()?420:120;
-    resetEntities(); syncAgentKitUI(); syncMpModeUI();
+    resetEntities(); syncAgentKitUI(); syncMpModeUI(); showMpLobby(false);
     document.getElementById('start-screen').style.display='none'; document.getElementById('end-screen').style.display='none';
     document.getElementById('hud').style.display='block';
     document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?(mp.roomMode==='skirmish'?'MP SKIRMISH · 5V5':'MP MOBA · 5V5'):(gameMode==='range'?'THE RANGE':(gameMode==='moba'?'MOBA ARENA':'SKIRMISH'));
@@ -2965,6 +3098,8 @@
   }
   function endMatch(v) {
     gameState='end'; if(document.pointerLockElement) document.exitPointerLock();
+    Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0, beepAcc:0 });
+    document.getElementById('spike-banner').style.display='none';
     document.getElementById('hud').style.display='none'; document.getElementById('touch-controls').style.display='none';
     document.getElementById('death-overlay').style.display='none'; document.getElementById('flash-tag').style.display='none';
     document.getElementById('end-screen').style.display='flex';
@@ -3254,11 +3389,11 @@
       }
 
       // Bomb ticking countdown & Defender Defuse on Outer Nexus!
+      if (bombState.planted && (!bombState.targetKey || !mobaObjs[bombState.targetKey] || !mobaObjs[bombState.targetKey].alive)) {
+        Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, defuseProg:0, beepAcc:0 });
+      }
       if (bombState.planted) {
         bombState.timer -= dt;
-        const rate = bombState.timer < 4 ? 0.22 : (bombState.timer < 8 ? 0.42 : 0.8);
-        bombState.beepAcc = (bombState.beepAcc || 0) + dt;
-        if (bombState.beepAcc >= rate) { bombState.beepAcc = 0; SFX.playChargeReady(); }
         const bName = (bombState.targetKey && mobaObjs[bombState.targetKey]?.name) || 'OUTER NEXUS';
         bannerEl.style.display = 'block';
         bannerEl.textContent = `BOMB ON ${bName} · ${Math.max(0, bombState.timer).toFixed(1)}s — ${bombState.targetTeam===myTeam?'DEFUSE [F]!':'GUARD BOMB!'}`;
@@ -3271,13 +3406,11 @@
               bombState.defuseProg += dt / 1.8;
               promptTxt = `DEFUSING ${Math.min(100, Math.round(bombState.defuseProg * 100))}%`;
               if (bombState.defuseProg >= 1) {
-                bombState.defuseProg = 0;
-                if (gameMode === 'mp') {
-                  mpSend({ type:'bomb', action:'defuse' });
-                } else {
-                  Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, defuseProg:0, beepAcc:0 });
-                  SFX.playChargeReady(); toast('BOMB DEFUSED!');
-                }
+                Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, defuseProg:0, beepAcc:0 });
+                bannerEl.style.display = 'none';
+                SFX.playChargeReady();
+                toast('BOMB DEFUSED!');
+                if (gameMode === 'mp') mpSend({ type:'bomb', action:'defuse' });
               }
             } else {
               bombState.defuseProg = Math.max(0, bombState.defuseProg - dt * 1.5);
@@ -3286,26 +3419,31 @@
           } else bombState.defuseProg = 0;
         }
 
-        if (bombState.timer <= 0) {
+        if (bombState.planted && bombState.timer <= 0) {
           bombState.timer = 0;
+          const detKey = bombState.targetKey;
+          const detObj = detKey && mobaObjs[detKey];
+          const wasAttacker = bombState.targetTeam !== myTeam;
+          Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, beepAcc:0 });
+          bannerEl.style.display = 'none';
           if (gameMode === 'mp') {
-            if (bombState.targetTeam !== myTeam) mpSend({ type:'bomb', action:'explode' });
-          } else {
-            const detKey = bombState.targetKey;
-            const detObj = detKey && mobaObjs[detKey];
-            Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14 });
-            if (detObj && detObj.alive) {
-              detObj.alive = false; detObj.hp = 0;
-              spawnParticles(detObj.x, 2.5, detObj.z, [1,0.45,0.12], 36, 12, 0.22, 0.9);
-              SFX.playUltActivate();
-              gainXP(220, 200, `${detObj.name} DESTROYED!`);
-              addKillFeed('YOU', detObj.name, 'BOMB', false, false);
-              if (detKey === 'tower') toast('NORTH WEST & EAST NEXUSES UNLOCKED!');
-              else if (towersAliveCount('enemy') === 0) toast('ALL OUTER NEXUSES DOWN! SHOOT THE NORTH CORE!');
-            }
+            if (wasAttacker) mpSend({ type:'bomb', action:'explode' });
+          } else if (detObj && detObj.alive) {
+            detObj.alive = false; detObj.hp = 0;
+            spawnParticles(detObj.x, 2.5, detObj.z, [1,0.45,0.12], 36, 12, 0.22, 0.9);
+            SFX.playUltActivate();
+            gainXP(220, 200, `${detObj.name} DESTROYED!`);
+            addKillFeed('YOU', detObj.name, 'BOMB', false, false);
+            if (detKey === 'tower') toast('NORTH WEST & EAST NEXUSES UNLOCKED!');
+            else if (towersAliveCount('enemy') === 0) toast('ALL OUTER NEXUSES DOWN! SHOOT THE NORTH CORE!');
           }
+        } else if (bombState.planted) {
+          const rate = bombState.timer < 4 ? 0.22 : (bombState.timer < 8 ? 0.42 : 0.8);
+          bombState.beepAcc = (bombState.beepAcc || 0) + dt;
+          if (bombState.beepAcc >= rate) { bombState.beepAcc = 0; SFX.playChargeReady(); }
         }
       } else {
+        bombState.beepAcc = 0;
         bannerEl.style.display = 'none';
       }
 
