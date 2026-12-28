@@ -1346,6 +1346,196 @@
   }
 
   // =========================================================================
+  // 6B. PURE-WEBGL2/1 GLB (glTF 2.0) LOADER (Multi-source 3D Assets)
+  // =========================================================================
+  const GLB_MODELS = {};
+  function _quatToMat4(q, t, s) {
+    const x=q[0], y=q[1], z=q[2], w=q[3];
+    const x2=x+x, y2=y+y, z2=z+z;
+    const xx=x*x2, xy=x*y2, xz=x*z2, yy=y*y2, yz=y*z2, zz=z*z2;
+    const wx=w*x2, wy=w*y2, wz=w*z2;
+    const sx=s[0], sy=s[1], sz=s[2];
+    return new Float32Array([
+      (1-(yy+zz))*sx, (xy+wz)*sx, (xz-wy)*sx, 0,
+      (xy-wz)*sy, (1-(xx+zz))*sy, (yz+wx)*sy, 0,
+      (xz+wy)*sz, (yz-wx)*sz, (1-(xx+yy))*sz, 0,
+      t[0], t[1], t[2], 1
+    ]);
+  }
+  function _readAccessor(j, bin, accIdx) {
+    const acc = j.accessors[accIdx];
+    const bv = j.bufferViews[acc.bufferView];
+    const comps = ({ SCALAR:1, VEC2:2, VEC3:3, VEC4:4 })[acc.type] || 1;
+    const cType = acc.componentType;
+    const compSize = cType===5126 ? 4 : (cType===5123||cType===5122 ? 2 : (cType===5125 ? 4 : 1));
+    const stride = bv.byteStride || (comps * compSize);
+    const base = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+    const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+    const out = cType===5126 ? new Float32Array(acc.count * comps)
+              : (cType===5125 ? new Uint32Array(acc.count * comps) : new Uint16Array(acc.count * comps));
+    for (let i = 0; i < acc.count; i++) {
+      const off = base + i * stride;
+      for (let c = 0; c < comps; c++) {
+        const p = off + c * compSize;
+        out[i*comps + c] = cType===5126 ? dv.getFloat32(p, true)
+          : (cType===5123 ? dv.getUint16(p, true)
+          : (cType===5125 ? dv.getUint32(p, true)
+          : (cType===5121 ? dv.getUint8(p) : dv.getInt16(p, true))));
+      }
+    }
+    return out;
+  }
+  function _loadGLBTex(j, bin, texIdx) {
+    const texDef = j.textures && j.textures[texIdx];
+    if (!texDef) return null;
+    const imgDef = j.images && j.images[texDef.source];
+    if (!imgDef || imgDef.bufferView === undefined) return null;
+    const bv = j.bufferViews[imgDef.bufferView];
+    const bytes = bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+    const blob = new Blob([bytes], { type: imgDef.mimeType || 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([220,220,220,255]));
+    const img = new Image();
+    img.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      const isPot = (v) => (v & (v - 1)) === 0;
+      if (isPot(img.width) && isPot(img.height)) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      } else {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      _lastTex = undefined;
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+    return t;
+  }
+  async function loadGLB(key, url, targetHeight = 1.85, rotY = 0) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const buf = await res.arrayBuffer();
+      const dv = new DataView(buf);
+      if (dv.getUint32(0, true) !== 0x46546C67) return;
+      const jsonLen = dv.getUint32(12, true);
+      const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+      let bin = new Uint8Array(0);
+      const binOff = 20 + jsonLen;
+      if (binOff + 8 <= buf.byteLength) {
+        const binLen = dv.getUint32(binOff, true);
+        bin = new Uint8Array(buf, binOff + 8, binLen);
+      }
+      const texCache = {};
+      const rawParts = [];
+      let minX=1e9, minY=1e9, minZ=1e9, maxX=-1e9, maxY=-1e9, maxZ=-1e9;
+      function visit(nodeIdx, parentM) {
+        const node = j.nodes[nodeIdx];
+        let local;
+        if (node.matrix) local = new Float32Array(node.matrix);
+        else local = _quatToMat4(node.rotation||[0,0,0,1], node.translation||[0,0,0], node.scale||[1,1,1]);
+        const world = M4.create();
+        M4.multiply(world, parentM, local);
+        if (node.mesh !== undefined) {
+          const mesh = j.meshes[node.mesh];
+          for (const prim of mesh.primitives) {
+            if (prim.mode !== undefined && prim.mode !== 4) continue;
+            const pIdx = prim.attributes.POSITION;
+            if (pIdx === undefined) continue;
+            const posRaw = _readAccessor(j, bin, pIdx);
+            const vCount = posRaw.length / 3;
+            if (vCount > 65534) continue;
+            const nRaw = prim.attributes.NORMAL !== undefined ? _readAccessor(j, bin, prim.attributes.NORMAL) : null;
+            const uvRaw = prim.attributes.TEXCOORD_0 !== undefined ? _readAccessor(j, bin, prim.attributes.TEXCOORD_0) : null;
+            let idxRaw;
+            if (prim.indices !== undefined) idxRaw = _readAccessor(j, bin, prim.indices);
+            else { idxRaw = new Uint16Array(vCount); for (let i=0;i<vCount;i++) idxRaw[i]=i; }
+            const pos = new Float32Array(posRaw.length);
+            const norm = new Float32Array(posRaw.length);
+            const uv = uvRaw ? new Float32Array(uvRaw) : new Float32Array(vCount * 2);
+            const m = world;
+            for (let i = 0; i < vCount; i++) {
+              const x=posRaw[i*3], y=posRaw[i*3+1], z=posRaw[i*3+2];
+              const wx = m[0]*x + m[4]*y + m[8]*z + m[12];
+              const wy = m[1]*x + m[5]*y + m[9]*z + m[13];
+              const wz = m[2]*x + m[6]*y + m[10]*z + m[14];
+              pos[i*3]=wx; pos[i*3+1]=wy; pos[i*3+2]=wz;
+              if (wx<minX) minX=wx; if (wy<minY) minY=wy; if (wz<minZ) minZ=wz;
+              if (wx>maxX) maxX=wx; if (wy>maxY) maxY=wy; if (wz>maxZ) maxZ=wz;
+              if (nRaw) {
+                const nx=nRaw[i*3], ny=nRaw[i*3+1], nz=nRaw[i*3+2];
+                const wnx=m[0]*nx+m[4]*ny+m[8]*nz, wny=m[1]*nx+m[5]*ny+m[9]*nz, wnz=m[2]*nx+m[6]*ny+m[10]*nz;
+                const nl = Math.hypot(wnx, wny, wnz) || 1;
+                norm[i*3]=wnx/nl; norm[i*3+1]=wny/nl; norm[i*3+2]=wnz/nl;
+              } else { norm[i*3]=0; norm[i*3+1]=1; norm[i*3+2]=0; }
+            }
+            const mat = prim.material !== undefined ? j.materials[prim.material] : null;
+            const pbr = mat && mat.pbrMetallicRoughness ? mat.pbrMetallicRoughness : {};
+            const col = pbr.baseColorFactor ? [pbr.baseColorFactor[0], pbr.baseColorFactor[1], pbr.baseColorFactor[2]] : [0.85, 0.85, 0.88];
+            let tex = null;
+            if (pbr.baseColorTexture !== undefined) {
+              const ti = pbr.baseColorTexture.index;
+              if (texCache[ti] === undefined) texCache[ti] = _loadGLBTex(j, bin, ti);
+              tex = texCache[ti];
+            }
+            rawParts.push({ pos, norm, uv, idx: idxRaw, col, tex });
+          }
+        }
+        if (node.children) for (const ch of node.children) visit(ch, world);
+      }
+      const rootM = M4.create();
+      if (rotY) M4.rotateY(rootM, rotY);
+      const scene = j.scenes ? j.scenes[j.scene || 0] : { nodes: [0] };
+      for (const n of (scene.nodes || [])) visit(n, rootM);
+      if (!rawParts.length) return;
+      const h = Math.max(0.001, maxY - minY);
+      const sc = targetHeight / h;
+      const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
+      const parts = rawParts.map(rp => {
+        const p = rp.pos;
+        for (let i = 0; i < p.length; i += 3) {
+          p[i] = (p[i] - cx) * sc;
+          p[i+1] = (p[i+1] - minY) * sc;
+          p[i+2] = (p[i+2] - cz) * sc;
+        }
+        return { mesh: createMesh(p, rp.norm, rp.uv, rp.idx), col: rp.col, tex: rp.tex };
+      });
+      GLB_MODELS[key] = { parts };
+    } catch (_) {}
+  }
+  function drawGLB(key, modelMat, tint = null, emissive = 0, rimAmt = 0.25, rimCol = [1,1,1], spec = 0.25) {
+    const mdl = GLB_MODELS[key];
+    if (!mdl) return false;
+    for (const part of mdl.parts) {
+      const c = tint
+        ? [part.col[0]*0.55 + tint[0]*0.45, part.col[1]*0.55 + tint[1]*0.45, part.col[2]*0.55 + tint[2]*0.45]
+        : part.col;
+      drawMesh(part.mesh, modelMat, c, part.tex, emissive, rimAmt, rimCol, spec);
+    }
+    return true;
+  }
+  // Async preload diverse 3D models from 4 independent open-source repositories (Three.js, Khronos, BabylonJS, Quaternius)
+  loadGLB('agent_cyber', 'assets/agent_cyber.glb', 1.88);
+  loadGLB('agent_cesium', 'assets/agent_cesium.glb', 1.88);
+  loadGLB('agent_robot', 'assets/agent_robot.glb', 1.88);
+  loadGLB('creep_bot', 'assets/creep_bot.glb', 1.25);
+  loadGLB('brute_mech', 'assets/brute_mech.glb', 2.35);
+  loadGLB('boss_spider', 'assets/boss_spider.glb', 2.65);
+  loadGLB('prop_target', 'assets/prop_target.glb', 1.80);
+  loadGLB('totem_tower', 'assets/totem_tower.glb', 4.65);
+  loadGLB('bomb_barrel', 'assets/bomb_barrel.glb', 0.90);
+  loadGLB('tree_pine', 'assets/tree_pine.glb', 4.40);
+  loadGLB('tree_birch', 'assets/tree_birch.glb', 4.60);
+  loadGLB('prop_crate', 'assets/prop_crate.glb', 1.05);
+
+  // =========================================================================
   // 7. MAP — ASCENT YARD (With Trees, Banners, Pedestal & Radianite Props)
   // =========================================================================
   const MAP_HALF = 44;
@@ -3048,6 +3238,25 @@
     const rimCol = isAlly || isShowcase ? ag.accent : [1.0, 0.24, 0.30];
     const teamTint = isShowcase ? [0.95,0.95,0.95] : (isAlly ? [0.35,0.92,0.86] : [1.0,0.42,0.46]);
 
+    // Render downloaded 3D GLB model when ready (with procedural walk bob, crouch & hitflash)
+    const glbKey = e.kind === 'boss' ? 'boss_spider'
+      : e.kind === 'brute' ? 'brute_mech'
+      : e.kind === 'creep' ? 'creep_bot'
+      : (gameMode === 'range' && !isShowcase) ? 'prop_target'
+      : (e.agent === 'tox' ? 'agent_cesium' : ((e.agent === 'ember' || e.agent === 'volt') ? 'agent_robot' : 'agent_cyber'));
+    if (GLB_MODELS[glbKey]) {
+      const gm = new Float32Array(base);
+      const bob = isMoving ? Math.abs(Math.sin(e.walkT)) * 0.07 : breathe * 0.6;
+      const sway = isMoving ? Math.sin(e.walkT) * 0.05 : 0;
+      M4.translate(gm, 0, bob, 0);
+      if (e.crouch) M4.scale(gm, 1.05, 0.76, 1.05);
+      if (sway) M4.rotateZ(gm, sway);
+      if (shotKick) M4.rotateX(gm, -shotKick * 0.6);
+      const tint = flash ? [1, 1, 1] : (isShowcase ? ag.accent : (isAlly ? [0.25, 0.92, 0.85] : [1.0, 0.38, 0.42]));
+      drawGLB(glbKey, gm, tint, flash ? 0.75 : (isShowcase ? 0.08 : 0.04), 0.55, rimCol, 0.28);
+      return;
+    }
+
     // Tapered Articulated Legs (thigh + shin + combat boot)
     for (const side of [-0.145, 0.145]) {
       const hip = new Float32Array(base);
@@ -3578,10 +3787,17 @@
       drawMesh(UNIT_BOX, cry, mn.col, null, 0.95, 0.8, [1,1,1], 0.95);
     }
 
-    // 6) Potted Mediterranean Cypress Planter Trees
-    for (const [tx, tz] of TREES) {
+    // 6) Potted Mediterranean Cypress & Forest GLB Trees
+    for (let ti = 0; ti < TREES.length; ti++) {
+      const [tx, tz] = TREES[ti];
       const pot = M4.create(); M4.translate(pot, tx, 0.45, tz); M4.scale(pot, 1.5, 0.9, 1.5);
       drawMesh(UNIT_BOX, pot, [0.82,0.72,0.60], TEX.sandWall, 0, 0.04, [1,1,1], 0.04);
+      const tKey = ti % 2 === 0 ? 'tree_pine' : 'tree_birch';
+      if (GLB_MODELS[tKey]) {
+        const tm = M4.create(); M4.translate(tm, tx, 0.88, tz); M4.rotateY(tm, ti * 1.1);
+        drawGLB(tKey, tm, null, 0, 0.14, [0.55,0.88,0.45], 0.06);
+        continue;
+      }
       const tr = M4.create(); M4.translate(tr, tx, 1.4, tz); M4.scale(tr, 0.34, 1.3, 0.34);
       drawMesh(CYL_TUBE, tr, [0.40,0.28,0.18], null, 0, 0.02, [1,1,1], 0);
       const fol = M4.create(); M4.translate(fol, tx, 3.1, tz); M4.scale(fol, 1.5, 3.2, 1.5);
@@ -3596,6 +3812,13 @@
       const m = M4.create(); M4.translate(m, b.x, b.y, b.z); M4.rotateY(m, b.yaw);
       M4.rotateX(m, sway); M4.translate(m, 0, -1.1, 0); M4.scale(m, 1.35, 2.2, 0.05);
       drawMesh(UNIT_BOX, m, [1,1,1], b.tex, 0.08, 0.15, [1,1,1], 0.05);
+    }
+    // 8) Supply Crates (Khronos BoxTextured GLB)
+    if (GLB_MODELS.prop_crate) {
+      for (const [cx, cz, ry] of [[-5.2, 32.5, 0.4],[5.2, 32.5, -0.3],[-5.2, -32.5, 0.2],[5.2, -32.5, -0.5]]) {
+        const cm = M4.create(); M4.translate(cm, cx, 0, cz); M4.rotateY(cm, ry);
+        drawGLB('prop_crate', cm, null, 0.04, 0.12, [1,1,1], 0.15);
+      }
     }
   }
 
@@ -3823,11 +4046,17 @@
         const locked = isObjImmune(tk);
         const tCol = tw.team === 'ally' ? [0.0, 0.96, 0.83] : [1.0, 0.24, 0.28];
         const rimC = locked ? [0.4, 0.7, 1.0] : tCol;
-        const baseM=M4.create(); M4.translate(baseM,tw.x,1.7,tw.z); M4.scale(baseM,1.45,3.4,1.45);
-        drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.14,0.24,0.28]:[0.24,0.20,0.26]), TEX.slateWall, 0.15, 0.55, rimC, 0.4);
-        const capM=M4.create(); M4.translate(capM,tw.x,3.85,tw.z); M4.scale(capM,1.75,0.95,1.75);
-        drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.10,0.18,0.22]:[0.16,0.12,0.18]), null, 0.25, 0.7, rimC, 0.6);
-        const orbM=M4.create(); M4.translate(orbM,tw.x,4.65+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.56,0.56,0.56);
+        if (GLB_MODELS.totem_tower) {
+          const twM = M4.create(); M4.translate(twM, tw.x, 0, tw.z);
+          if (tw.team === 'ally') M4.rotateY(twM, Math.PI);
+          drawGLB('totem_tower', twM, tw.hitFlash>0?[1,1,1]:tCol, tw.hitFlash>0?0.6:0.08, 0.55, rimC, 0.35);
+        } else {
+          const baseM=M4.create(); M4.translate(baseM,tw.x,1.7,tw.z); M4.scale(baseM,1.45,3.4,1.45);
+          drawMesh(CYL_TUBE, baseM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.14,0.24,0.28]:[0.24,0.20,0.26]), TEX.slateWall, 0.15, 0.55, rimC, 0.4);
+          const capM=M4.create(); M4.translate(capM,tw.x,3.85,tw.z); M4.scale(capM,1.75,0.95,1.75);
+          drawMesh(UNIT_BOX, capM, tw.hitFlash>0?[1,1,1]:(tw.team==='ally'?[0.10,0.18,0.22]:[0.16,0.12,0.18]), null, 0.25, 0.7, rimC, 0.6);
+        }
+        const orbM=M4.create(); M4.translate(orbM,tw.x,4.85+Math.sin(animTime*5)*0.12,tw.z); M4.scale(orbM,0.52,0.52,0.52);
         drawMesh(SPHERE, orbM, locked?[0.45,0.72,1.0]:tCol, null, 1.0, 0.6, [1,1,0.6], 0.9);
         if (locked) {
           const shM=M4.create(); M4.translate(shM,tw.x,2.6,tw.z); M4.scale(shM,2.1,2.8,2.1);
@@ -3855,9 +4084,14 @@
         } else {
           // Ticking bomb sitting on the pedestal
           const beep = Math.sin(animTime * (bombState.timer < 6 ? 22 : (bombState.timer < 12 ? 12 : 6))) > 0;
-          const bM = M4.create(); M4.translate(bM, cr.x + 1.05, 0.72, cr.z); M4.scale(bM, 0.52, 0.52, 0.52);
-          drawMesh(UNIT_BOX, bM, [0.14,0.14,0.18], null, 0.2, 0.4, [1,0.3,0.15], 0.6);
-          const lM = M4.create(); M4.translate(lM, cr.x + 1.05, 1.04, cr.z); M4.scale(lM, 0.22, 0.22, 0.22);
+          if (GLB_MODELS.bomb_barrel) {
+            const bM = M4.create(); M4.translate(bM, cr.x + 1.05, 0.44, cr.z);
+            drawGLB('bomb_barrel', bM, beep?[1,0.25,0.2]:null, beep?0.35:0.08, 0.4, [1,0.35,0.15], 0.5);
+          } else {
+            const bM = M4.create(); M4.translate(bM, cr.x + 1.05, 0.72, cr.z); M4.scale(bM, 0.52, 0.52, 0.52);
+            drawMesh(UNIT_BOX, bM, [0.14,0.14,0.18], null, 0.2, 0.4, [1,0.3,0.15], 0.6);
+          }
+          const lM = M4.create(); M4.translate(lM, cr.x + 1.05, 1.42, cr.z); M4.scale(lM, 0.22, 0.22, 0.22);
           drawMesh(SPHERE, lM, beep?[1,0.18,0.18]:[1,0.82,0.18], null, beep?1.0:0.45, 0, [1,1,1], 0.8);
           // Exposed central CORE crystal (compact hitbox matching fireWeapon!)
           const cry = M4.create(); M4.translate(cry, cr.x, 2.45 + Math.sin(animTime*3.8)*0.12, cr.z);
