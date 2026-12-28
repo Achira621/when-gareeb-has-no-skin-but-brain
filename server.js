@@ -104,12 +104,13 @@ function isServerObjImmune(objs, key) {
   return true;
 }
 
-function getRoom(code) {
+function getRoom(code, initialMode = 'moba') {
   const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (!c) return null;
   if (!rooms.has(c)) {
     rooms.set(c, {
       code: c,
+      mode: initialMode === 'skirmish' ? 'skirmish' : 'moba',
       clients: new Map(),
       score: { ally: 0, enemy: 0 },
       objs: makeRoomObjs(),
@@ -187,7 +188,7 @@ wss.on('connection', (ws) => {
       case 'join': {
         removeClient(client);
         const code = msg.create ? makeCode() : (msg.code || makeCode());
-        const room = getRoom(code);
+        const room = getRoom(code, msg.create ? msg.roomMode : 'moba');
         if (!room) return;
         if (room.clients.size >= MAX_ROOM_PLAYERS) {
           safeSend(ws, { type: 'error', message: `Room ${room.code} is full (max ${MAX_ROOM_PLAYERS} players — 5v5).` });
@@ -212,6 +213,7 @@ wss.on('connection', (ws) => {
           type: 'welcome',
           id: client.id,
           code: room.code,
+          mode: room.mode || 'moba',
           team: client.team,
           maxPlayers: MAX_ROOM_PLAYERS,
           count: room.clients.size,
@@ -233,6 +235,27 @@ wss.on('connection', (ws) => {
             state: client.state,
           },
         }, client.id);
+        break;
+      }
+
+      case 'switch_mode': {
+        if (!client.room) return;
+        const room = client.room;
+        room.mode = (msg.mode === 'skirmish' || msg.mode === 'moba')
+          ? msg.mode
+          : (room.mode === 'skirmish' ? 'moba' : 'skirmish');
+        room.score = { ally: 0, enemy: 0 };
+        room.objs = makeRoomObjs();
+        room.bomb = { planted: false, targetKey: null, targetTeam: null, x: 0, z: 0, timer: 14, byName: '' };
+        for (const c of room.clients.values()) { c.kills = 0; c.deaths = 0; }
+        broadcast(room, {
+          type: 'room_mode',
+          mode: room.mode,
+          score: room.score,
+          objs: room.objs,
+          bomb: room.bomb,
+          byName: client.name,
+        });
         break;
       }
 
@@ -313,6 +336,11 @@ wss.on('connection', (ws) => {
           isHS: Boolean(msg.isHS),
           score: client.room.score,
         });
+        if (client.room.mode === 'skirmish' && (client.room.score.ally >= 15 || client.room.score.enemy >= 15)) {
+          const winnerTeam = client.room.score.ally >= 15 ? 'ally' : 'enemy';
+          broadcast(client.room, { type: 'match_win', winnerTeam, byName: killer ? killer.name : 'TEAM', reason: '15 KILLS REACHED' });
+          client.room.score = { ally: 0, enemy: 0 };
+        }
         break;
       }
 

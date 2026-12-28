@@ -416,6 +416,7 @@
       <button class="hud-mini-btn" id="btn-settings">SET</button>
       <button class="hud-mini-btn" id="btn-team" style="display:none">TEAM</button>
       <button class="hud-mini-btn" id="btn-bots" style="display:none">BOTS: ON</button>
+      <button class="hud-mini-btn" id="btn-mp-mode" style="display:none">MODE: MOBA</button>
       <button class="hud-mini-btn" id="btn-touch-toggle">TOUCH</button>
       <button class="hud-mini-btn" id="btn-fs">FS</button>
       <button class="hud-mini-btn" id="btn-pause">MENU</button>
@@ -540,6 +541,11 @@
     </div>
     <div class="menu-panel">
       <div class="mp-label">PLAY WITH FRIENDS (MULTIPLAYER ROOM)</div>
+      <div class="row-flex" style="margin-bottom:6px;align-items:center;">
+        <span style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:var(--val-muted);">ROOM MODE:</span>
+        <button class="mode-btn selected" id="mp-mode-moba" data-mpmode="moba">MOBA</button>
+        <button class="mode-btn" id="mp-mode-skirmish" data-mpmode="skirmish">SKIRMISH</button>
+      </div>
       <div class="row-flex">
         <button class="btn-teal" id="btn-create-room">CREATE ROOM</button>
         <input class="text-in" id="join-code" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;max-width:120px;text-align:center;" />
@@ -1864,7 +1870,7 @@
   let gameState = 'menu', gameMode = 'moba', forceTouch = null, buyOpen = false;
   let matchTimer = 300, scoreAlly = 0, scoreEnemy = 0, totalKills = 0, totalHS = 0, totalDeaths = 0, streakCount = 0, streakTimer = 0;
   let mpBotsOn = true;
-  const mp = { ws:null, connected:false, roomCode:null, myId:null, myTeam:'ally', peers:new Map(), sendAcc:0 };
+  const mp = { ws:null, connected:false, roomCode:null, roomMode:'moba', myId:null, myTeam:'ally', peers:new Map(), sendAcc:0 };
 
   const XP_TABLE = [100, 150, 220, 300, 400, 520, 660, 820, 1000, 9999];
   const player = {
@@ -1884,7 +1890,7 @@
   const SOUTH_TOWERS = ['allyTower', 'allyTowerW', 'allyTowerE'];
   const TOWER_KEYS = [...NORTH_TOWERS, ...SOUTH_TOWERS];
   const CORE_KEYS = ['enemyCore', 'allyCore'];
-  function isMobaLike() { return gameMode === 'moba' || gameMode === 'mp'; }
+  function isMobaLike() { return gameMode === 'moba' || (gameMode === 'mp' && mp.roomMode !== 'skirmish'); }
   function myObjTeam() { return gameMode === 'mp' ? mp.myTeam : 'ally'; }
   function makeMobaObjs() {
     return {
@@ -2031,7 +2037,7 @@
     ws.onopen = () => {
       if (ws !== mp.ws) return;
       mp.connected = true; mp.reconnTries = 0;
-      const payload = { type:'join', create, code, name, agent:selectedAgent };
+      const payload = { type:'join', create, code, name, agent:selectedAgent, roomMode:mp.roomMode };
       if (team === 'ally' || team === 'enemy') payload.team = team;
       ws.send(JSON.stringify(payload));
       mp.pingTimer = setInterval(() => { if (ws === mp.ws && ws.readyState === 1) mpSend({ type:'ping', t:Date.now() }); }, 15000);
@@ -2075,16 +2081,28 @@
         document.getElementById('mp-status').textContent = msg.message || 'Room error.';
         break;
       case 'welcome':
-        mp.myId=msg.id; mp.roomCode=msg.code; mp.myTeam=msg.team; mp.maxPlayers=msg.maxPlayers||10; mp.peers.clear();
+        mp.myId=msg.id; mp.roomCode=msg.code; mp.myTeam=msg.team; mp.maxPlayers=msg.maxPlayers||10;
+        mp.roomMode = msg.mode === 'skirmish' ? 'skirmish' : 'moba';
+        mp.peers.clear();
         for (const p of msg.players) if (p.id!==mp.myId) mp.peers.set(p.id, makePeer(p));
         scoreAlly=msg.score.ally; scoreEnemy=msg.score.enemy;
         try { const u=new URL(location.href); u.searchParams.set('room',mp.roomCode); history.replaceState(null,'',u.toString()); } catch(_){}
         gameMode='mp';
         if (isReconnect && gameState==='play') { toast(`RECONNECTED TO ${mp.roomCode}`); }
-        else { startGame(); toast(`ROOM ${mp.roomCode} READY (${1+mp.peers.size}/${mp.maxPlayers}) — SHARE LINK`); }
+        else { startGame(); toast(`ROOM ${mp.roomCode} (${mp.roomMode.toUpperCase()}) READY (${1+mp.peers.size}/${mp.maxPlayers})`); }
         syncObjsFromServer(msg.objs);
         if (msg.bomb) Object.assign(bombState, { planted:!!msg.bomb.planted, targetKey:msg.bomb.targetKey||null, targetTeam:msg.bomb.targetTeam||null, x:msg.bomb.x||0, z:msg.bomb.z||0, timer:msg.bomb.timer||14, byName:msg.bomb.byName||'', plantProg:0, defuseProg:0 });
         updateRoomPill();
+        break;
+      case 'room_mode':
+        mp.roomMode = msg.mode === 'skirmish' ? 'skirmish' : 'moba';
+        scoreAlly = msg.score?.ally || 0; scoreEnemy = msg.score?.enemy || 0;
+        if (gameMode === 'mp') {
+          startGame();
+          if (msg.objs) syncObjsFromServer(msg.objs);
+          Object.assign(bombState, { planted:false, targetKey:null, targetTeam:null, timer:14, plantProg:0, defuseProg:0 });
+          toast(`${msg.byName || 'HOST'} SWITCHED ROOM TO ${mp.roomMode.toUpperCase()}!`);
+        }
         break;
       case 'peer_join':
         mp.peers.set(msg.player.id, makePeer(msg.player));
@@ -2445,7 +2463,7 @@
     if(!w.melee&&!w.isUlt){ player.recoilPitchOff=Math.min(0.11,player.recoilPitchOff+w.recoilPitch); player.yaw+=(Math.random()-0.5)*w.recoilYaw; }
     if(w.isUlt&&magArr[0]<=0) deactivateUlt();
   }
-  function hasInfiniteReserve() { return gameMode === 'skirmish' || gameMode === 'range'; }
+  function hasInfiniteReserve() { return gameMode === 'skirmish' || gameMode === 'range' || (gameMode === 'mp' && mp.roomMode === 'skirmish'); }
   function startReload() {
     const w=WEAPONS[player.weaponId]; if(w.melee||w.isUlt||player.reloadTimer>0) return;
     const ma=player.ammo[w.id]; if(ma[0]>=w.mag||(!hasInfiniteReserve() && ma[1]<=0)) return;
@@ -2909,9 +2927,23 @@
     SFX.playKill(1, true);
   }));
   syncSkinPicker();
+  function syncMpModeUI() {
+    document.querySelectorAll('.mode-btn[data-mpmode]').forEach(x => x.classList.toggle('selected', x.dataset.mpmode === mp.roomMode));
+    const btn = document.getElementById('btn-mp-mode');
+    if (btn) btn.textContent = `MODE: ${mp.roomMode === 'skirmish' ? 'SKIRMISH' : 'MOBA'}`;
+  }
+  document.querySelectorAll('.mode-btn[data-mpmode]').forEach(b=>b.addEventListener('click',()=>{
+    mp.roomMode = b.dataset.mpmode === 'skirmish' ? 'skirmish' : 'moba';
+    syncMpModeUI();
+  }));
+  document.getElementById('btn-mp-mode').addEventListener('click',()=>{
+    if (gameMode !== 'mp') return;
+    mpSend({ type:'switch_mode', mode: mp.roomMode === 'skirmish' ? 'moba' : 'skirmish' });
+  });
   document.querySelectorAll('.mode-btn[data-mode]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.mode-btn[data-mode]').forEach(x=>x.classList.remove('selected'));
     b.classList.add('selected'); gameMode=b.dataset.mode;
+    if (gameMode === 'moba' || gameMode === 'skirmish') { mp.roomMode = gameMode; syncMpModeUI(); }
   }));
   document.getElementById('btn-create-room').addEventListener('click',()=>{SFX.ensure();connectAndJoinRoom({create:true});});
   document.getElementById('btn-join-room').addEventListener('click',()=>{SFX.ensure();connectAndJoinRoom({create:false,code:document.getElementById('join-code').value.trim().toUpperCase()});});
@@ -2919,15 +2951,16 @@
   function startGame() {
     SFX.ensure(); enterGameFullscreen(); gameState='play'; if(gameMode!=='mp'){scoreAlly=0;scoreEnemy=0;}
     totalKills=0;totalHS=0;totalDeaths=0;streakCount=0;
-    matchTimer=gameMode==='range'||gameMode==='mp'||gameMode==='moba'?420:120;
-    resetEntities(); syncAgentKitUI();
+    matchTimer=gameMode==='range'||isMobaLike()?420:120;
+    resetEntities(); syncAgentKitUI(); syncMpModeUI();
     document.getElementById('start-screen').style.display='none'; document.getElementById('end-screen').style.display='none';
     document.getElementById('hud').style.display='block';
-    document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?'MP MOBA · 5V5':(gameMode==='range'?'THE RANGE':(gameMode==='moba'?'MOBA ARENA':'SKIRMISH'));
+    document.getElementById('hud-mode-tag').textContent=gameMode==='mp'?(mp.roomMode==='skirmish'?'MP SKIRMISH · 5V5':'MP MOBA · 5V5'):(gameMode==='range'?'THE RANGE':(gameMode==='moba'?'MOBA ARENA':'SKIRMISH'));
     document.getElementById('room-pill').style.display=gameMode==='mp'?'flex':'none';
     document.getElementById('room-pill-text').textContent=`ROOM: ${mp.roomCode||'----'}`;
     document.getElementById('btn-team').style.display=gameMode==='mp'?'inline-block':'none';
     document.getElementById('btn-bots').style.display=gameMode==='mp'?'inline-block':'none';
+    document.getElementById('btn-mp-mode').style.display=gameMode==='mp'?'inline-block':'none';
     applyTouchVisibility(); updateHUD();
   }
   function endMatch(v) {
